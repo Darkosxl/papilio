@@ -198,7 +198,10 @@ export function readerView(app, id) {
     measure(); visit.save();
     await flush(true);
     if (!ready) return;
-    try { const seen = await fetchPiece(); if (alive && document.hidden) known = seen.place; } catch {}
+    try {
+      const seen = await fetchPiece();
+      if (alive && document.hidden && performance.now() - lastTouch < 60000) known = seen.place;      // only if he was reading here
+    } catch {}
   }
   const onPageHide = () => { visit.front(false); visit.save(); flush(true); };
   const listen = [[window, 'scroll', onScroll], [window, 'resize', onScroll], [window, 'pointerdown', onTouch], [window, 'pointermove', onTouch], [window, 'keydown', onTouch],
