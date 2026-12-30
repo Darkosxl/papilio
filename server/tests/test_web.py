@@ -275,6 +275,8 @@ def test_strangers_get_nothing(web):
 def test_files(web):
     for path in ("/web/app.css", "/wings/wing.js", "/fonts/Literata.ttf", "/favicon.png"):
         assert web.get(path).status_code == 200, path
+    for path in ("/web/app.css", "/web/main.js", "/wings/wing.js"):      # never kept by a shared cache, so an update shows at once
+        assert web.get(path).headers["cache-control"] == "private, no-cache", path
     for path in ("/web/index.html", "/web/..%2Fserver%2Fpyproject.toml", "/web/%2e%2e", "/wings/../README.md", "/fonts/Jost-OFL.txt", "/web/.env"):
         assert web.get(path).status_code == 404, path
 

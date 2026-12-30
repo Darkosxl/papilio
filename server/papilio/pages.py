@@ -152,7 +152,9 @@ def _file(folder, names, name):
     path = folder / name
     if (names is not None and name not in names) or path.suffix not in TYPES or name != path.name or name.startswith(".") or not path.is_file():
         raise HTTPException(404)
-    return FileResponse(path, media_type=TYPES[path.suffix], headers={"cache-control": "no-cache"})
+    # "private": a cache in front of the server (a CDN) would else keep scripts for hours and mix old ones with new
+    fresh = "private, no-cache" if path.suffix in (".js", ".css") else "no-cache"
+    return FileResponse(path, media_type=TYPES[path.suffix], headers={"cache-control": fresh})
 
 
 def _static(kind):
