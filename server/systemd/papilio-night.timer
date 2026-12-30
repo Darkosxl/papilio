@@ -1,0 +1,10 @@
+[Unit]
+Description=Papilio's night, 04:00 Istanbul (again at 06:15, which does nothing when the morning is there)
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 Europe/Istanbul
+OnCalendar=*-*-* 06:15:00 Europe/Istanbul
+Persistent=true
+
+[Install]
+WantedBy=timers.target

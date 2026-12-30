@@ -1,0 +1,14 @@
+[Unit]
+Description=Papilio API (localhost; Caddy serves it over HTTPS)
+
+[Service]
+WorkingDirectory=%h/Documents/papilio/server
+EnvironmentFile=%h/.config/papilio/env
+ExecStart=%h/Documents/papilio/server/.venv/bin/python -m papilio serve
+Restart=on-failure
+RestartSec=5
+Environment=PATH=%h/.local/bin:%h/.local/share/mise/installs/claude/latest:/usr/local/bin:/usr/bin:/bin
+MemoryMax=1200M
+
+[Install]
+WantedBy=default.target

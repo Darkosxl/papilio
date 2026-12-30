@@ -1,0 +1,13 @@
+[Unit]
+Description=Papilio: gather and choose the pieces for tomorrow morning
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Documents/papilio/server
+EnvironmentFile=%h/.config/papilio/env
+Environment=PATH=%h/.local/bin:%h/.local/share/mise/installs/claude/latest:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/Documents/papilio/server/.venv/bin/python -u -m papilio night
+TimeoutStartSec=2h30min
+Nice=15
+IOSchedulingClass=idle
+MemoryMax=3G
