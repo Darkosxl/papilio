@@ -2,7 +2,7 @@ import { h, external, flower } from './dom.js';
 import { get } from './api.js';
 import { inline, body } from './blocks.js';
 import { AskPanel } from './ask.js';
-import { Visit, event, pending, flush } from './sync.js';
+import { Visit, event, pending, flush, unsent } from './sync.js';
 import { authorLine, pieceDate } from './words.js';
 
 const VOTES = [['love', 'Love'], ['like', 'Like'], ['no', 'Not for me']];
@@ -16,6 +16,8 @@ export function readerView(app, id) {
   const newVisit = () => new Visit(id, how.from, how.morning, how.position);
   let piece = null, visit = newVisit(), ask = null, alive = true, article = null, header = null, ready = false, selected = '';
   let askButton = null;
+  // the place the server gave last, how often the text has moved, and when he last touched it
+  let known = null, moves = 0, lastTouch = performance.now(), refreshing = false;
 
   const vote = v => { piece.vote = v; event('vote', { piece: id, value: v }); drawVotes(v !== null); };
 
@@ -29,7 +31,8 @@ export function readerView(app, id) {
     }
   }
 
-  const pdfLink = (words, attrs = {}) => h('a', { ...attrs, href: `/v1/pieces/${encodeURIComponent(id)}/pdf${piece.text === 'pdf' && piece.place != null ? '#page=' + (piece.place + 1) : ''}`, target: '_blank', rel: 'noopener' }, words);
+  const pdfHref = () => `/v1/pieces/${encodeURIComponent(id)}/pdf${piece.text === 'pdf' && piece.place != null ? '#page=' + (piece.place + 1) : ''}`;
+  const pdfLink = (words, attrs = {}) => h('a', { ...attrs, 'data-pdf': true, href: pdfHref(), target: '_blank', rel: 'noopener' }, words);
 
   function toggleAsk(passage) {
     if (ask && passage === undefined) return closeAsk();
@@ -107,7 +110,7 @@ export function readerView(app, id) {
     await document.fonts.ready;
     await frame();
     if (!alive) return;
-    if (piece.text === 'full') goTo(place);
+    if (piece.text === 'full' && place !== null) goTo(place);
     await frame();
     ready = true;
     if (piece.text === 'full') measure();
@@ -134,44 +137,69 @@ export function readerView(app, id) {
       return;
     }
     if (!alive) return;
+    known = piece.place;
     render();
     await settle(piece.place ?? 0);
   }
 
-  // the tab is back: what the phone did meanwhile shows, and the text moves only if he read on over there
+  // back after a while: what the phone did meanwhile shows. The text moves only if he read on over there,
+  // and never under his hands.
   async function refresh() {
-    if (!piece || !ready) return;
-    await flush();
-    const before = visit.place;
-    let fresh;
-    try { fresh = await fetchPiece(); } catch { return; }
-    if (!alive) return;
-    const newText = fresh.rev !== piece.rev || fresh.text !== piece.text;
-    const moved = fresh.text === 'full' && fresh.place != null && fresh.place !== before;
-    const voted = fresh.vote !== piece.vote;
-    piece = fresh;
-    ask?.load();
-    if (newText || moved) {
-      visit.close(); visit = newVisit();
-      if (newText) render();
-      await settle(piece.place ?? 0);
-    } else if (voted) drawVotes(false);
+    if (!piece || !ready || refreshing) return;
+    refreshing = true;
+    try {
+      measure(); visit.save();
+      const mine = visit.place, before = moves;
+      await flush();
+      const waiting = unsent(visit.id);
+      const fresh = await fetchPiece();
+      if (!alive) return;
+      const newText = fresh.rev !== piece.rev || fresh.text !== piece.text;
+      // the server has another place than ours: a visit opened later, on another device
+      const elsewhere = !waiting && fresh.text === 'full' && fresh.place != null && fresh.place !== mine;
+      const was = known, voted = fresh.vote !== piece.vote;
+      piece = fresh; known = fresh.place;
+      for (const a of el.querySelectorAll('a[data-pdf]')) a.href = pdfHref();
+      ask?.load();
+      if (newText || elsewhere) {
+        visit.close(); visit = newVisit();
+        if (newText) { render(); await settle(piece.place ?? 0); }
+        else await settle(fresh.place !== was && moves === before ? fresh.place : null);
+      } else if (voted) drawVotes(false);
+    } catch {} finally { refreshing = false; }
   }
+
+  const awake = () => {
+    const now = performance.now(), idle = now - lastTouch > 60000;
+    lastTouch = now;
+    visit.touched();
+    if (idle && !document.hidden) refresh();
+  };
 
   let asked = false;
   const onScroll = () => {
-    visit.touched();
+    moves++;
+    awake();
     if (asked) return;
     asked = true;
     requestAnimationFrame(() => { asked = false; measure(); });
   };
-  const onTouch = () => visit.touched();
+  const onTouch = () => awake();
   const onSelect = () => {
     const s = getSelection(), text = s.toString().trim();
     selected = text && article?.contains(s.anchorNode) && article.contains(s.focusNode) && text.length <= 6000 ? text : '';
     if (askButton) askButton.hidden = !selected;
   };
-  const onHide = () => { visit.front(!document.hidden); if (document.hidden) { visit.save(); flush(true); } };
+  // leaving the tab: see what the server has now, so that a phone's visit from before this moment is not taken
+  // for reading done since, and does not move the text on the way back
+  async function onHide() {
+    visit.front(!document.hidden);
+    if (!document.hidden) return;
+    measure(); visit.save();
+    await flush(true);
+    if (!ready) return;
+    try { const seen = await fetchPiece(); if (alive && document.hidden) known = seen.place; } catch {}
+  }
   const onPageHide = () => { visit.front(false); visit.save(); flush(true); };
   const listen = [[window, 'scroll', onScroll], [window, 'resize', onScroll], [window, 'pointerdown', onTouch], [window, 'pointermove', onTouch], [window, 'keydown', onTouch],
     [window, 'wheel', onTouch], [document, 'selectionchange', onSelect], [document, 'visibilitychange', onHide], [window, 'pagehide', onPageHide]];
@@ -179,7 +207,7 @@ export function readerView(app, id) {
   const saving = setInterval(() => { if (!document.hidden && ready) { measure(); visit.save(); flush(); } }, 15000);
 
   return {
-    el, ready: open, refresh,
+    el, ready: open, refresh: () => { lastTouch = performance.now(); return refresh(); },
     toggleAsk: () => piece?.text === 'full' && toggleAsk(), closeAsk,
     leave() {
       alive = false;

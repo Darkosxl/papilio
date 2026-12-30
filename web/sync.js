@@ -29,9 +29,12 @@ export function event(type, fields) {
 export function visitState(json) { change(m => { m.visits[json.id] = json; }); }
 export function sawTitle(row) { change(m => { m.seen[`${row.morning}/${row.piece}`] ||= row; }); }
 
-let running = null, again = false;
+export const unsent = visit => !!load().visits[visit];
+
+let running = null;
+// awaiting it covers everything that was queued when it was called
 export function flush(keepalive = false) {
-  if (running && !keepalive) { again = true; return running; }
+  if (running && !keepalive) return running.then(() => flush());
   const run = (async () => {
     const m = load();
     const events = Object.values(m.events).slice(0, 100), visits = Object.values(m.visits).slice(0, 25), seen = Object.values(m.seen).slice(0, 50);
@@ -47,7 +50,7 @@ export function flush(keepalive = false) {
     await Promise.all(jobs);
   })();
   if (!keepalive) {
-    running = run.finally(() => { running = null; if (again) { again = false; flush(); } });
+    running = run.finally(() => { running = null; });
     return running;
   }
   return run;
