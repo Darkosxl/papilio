@@ -13,6 +13,10 @@ Signing in, once: the reader opens a link `https://<base>/open#<code>`. That pag
 
 `GET /health` -> `{"ok": true, "v": 1}`
 
+## The browser
+
+Only where the web app is set up, and only on its host: instead of the Bearer key a request may carry the session cookie made by signing in (`/login`, a link by mail, seven days). It counts only when there is no `Authorization` header. Every write by cookie must have the web app's own `Origin` and `X-CSRF-Token`, else 403 `bad_origin` or `bad_csrf`. `GET /session` -> `{"csrf": "...", "created_at": "...Z", "expires_at": "...Z"}`. The browser is a reader like the phone: it sends the same events, visits and seen titles, and `place` means the same index in `body`; for a paper read as PDF it sends `place` null, so the phone's page stays.
+
 ## Morning
 
 `GET /morning` (the newest one) or `GET /morning?date=2026-12-28`

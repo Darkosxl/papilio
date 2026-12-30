@@ -14,6 +14,7 @@
 - `papilio/model.py`: closeness to votes up to 30 votes, then logistic regression on the embeddings, retrained nightly. Votes first; then finished or long read for its length (0.5 of a like; finished in app 1.0, without a time, 0.3), opened (0.2), a glance (0.1), title seen and left (-0.08); all history together at most a quarter of the votes. Weekly honesty check: chosen against visitors, and past mornings replayed with votes alone and with history. Below 20 and 8 votes, or 100 pairs, it says nothing.
 - `papilio/history.py`: every visit, every title seen, what was known when a piece was offered. Never pruned; a daily copy without full texts in `~/.local/share/papilio/backup`, 30 days (on the same disk).
 - `papilio/api.py`: Starlette on 127.0.0.1:8795, behind Caddy.
+- `papilio/webauth.py`, `papilio/pages.py`: the browser. Magic-link sign-in for one owner, session cookie, CSRF, the files of `../web`.
 
 ```
 ./install.sh                          units: papilio.service, papilio-night.timer (04:00 and 06:15 Istanbul)
@@ -25,6 +26,21 @@ uv run pytest                         tests
 .venv/bin/python -m papilio source    sources; `source on <feed>` accepts one the scout proposed
 journalctl --user -u papilio-night    what the night did
 ```
+
+## The web app's settings
+
+All in the environment (`~/.config/papilio/env`). With neither `PAPILIO_WEB_ORIGIN` nor `PAPILIO_WEB_DEV` set the web side is off and the server answers as without it. With one of them set, a half-written setup stops the server at start.
+
+| | |
+| --- | --- |
+| `PAPILIO_WEB_ORIGIN` | `https://host[:port]`, nothing after it. The web app and its cookie exist on this host only; the phone's key works on any |
+| `PAPILIO_OWNER_EMAIL` | the one address that may sign in |
+| `PAPILIO_SMTP_HOST`, `PAPILIO_SMTP_FROM` | required. `PAPILIO_SMTP_PORT` (587), `PAPILIO_SMTP_TLS` (`starttls` or `tls`, never plain), `PAPILIO_SMTP_USER`, `PAPILIO_SMTP_PASSWORD` |
+| `PAPILIO_LINK_TTL` | seconds a sign-in link works (900). One unused link at a time: until it ends, asking again sends nothing |
+| `PAPILIO_SESSION_TTL` | seconds from sign-in until the session ends, used or not (604800: seven days) |
+| `PAPILIO_WEB_DEV=1` | local development on `http://127.0.0.1:<port>`; `PAPILIO_MAIL_TRANSPORT=file` (the default then) writes mails to `outbox/` in the data folder |
+
+A session cookie is accepted on `/v1` when a request has no `Authorization` header. Every write by cookie needs our own `Origin` and the header `X-CSRF-Token` from `GET /v1/session`. To end every session: "Sign out everywhere".
 
 ## Training data: `papilio history --jsonl`
 

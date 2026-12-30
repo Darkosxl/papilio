@@ -1,6 +1,6 @@
 # Papilio
 
-A quiet daily reading app for one person, with a server you run yourself.
+A quiet daily reading app for one person, with a server you run yourself. Read on the iPhone or in a browser.
 
 Overnight the server gathers new arXiv papers, essays and long-form posts, keeps only what gives a new understanding, and lays out at most twelve pieces for the morning. The app shows the articles themselves, not summaries. Each piece has a small paper butterfly, drawn from the meaning of its text: two pieces that are alike have butterflies that are alike.
 
@@ -19,6 +19,7 @@ Overnight the server gathers new arXiv papers, essays and long-form posts, keeps
 | Folder | What |
 | --- | --- |
 | `mobile/` | The app: Flutter, made for the iPhone |
+| `web/` | The same reader for a browser: plain HTML, CSS and JavaScript modules, served by the server, nothing to build |
 | `server/` | The server: Python, SQLite, two systemd user units |
 | `API.md` | The contract between the two |
 | `wings/` | The reference drawing of the butterflies in JavaScript; the server and the app are tested or ported against it |
@@ -48,6 +49,29 @@ The night runs at 04:00 and days begin at midnight, Istanbul time. For another p
 
 The nightly choice and the answers use your own Claude plan. Both have a daily cap of tokens. All settings are in [server/README.md](server/README.md).
 
+## Reading in a browser
+
+Off unless you ask for it. Give the web app a host name of its own and add to `~/.config/papilio/env`:
+
+```
+PAPILIO_WEB_ORIGIN=https://reader.example.org
+PAPILIO_OWNER_EMAIL=you@example.org
+PAPILIO_SMTP_HOST=smtp.example.org
+PAPILIO_SMTP_FROM=papilio@example.org
+PAPILIO_SMTP_USER=papilio@example.org
+PAPILIO_SMTP_PASSWORD=...
+```
+
+and let your web server pass that whole host on, for example with Caddy:
+
+```
+reader.example.org {
+    reverse_proxy 127.0.0.1:8795
+}
+```
+
+There is no password. You give your address, the server mails a link that works once, and you stay signed in for seven days; then you ask for a new one. Only the owner's address gets mail. What you read, vote on, swap and ask is the same in the browser and on the phone, down to the paragraph you stopped at. All settings are in [server/README.md](server/README.md).
+
 ## Building the app
 
 ```
@@ -61,7 +85,7 @@ To put it on your own iPhone, set your own bundle identifier and signing team in
 
 ## Privacy
 
-Everything you read, vote on and ask stays in one SQLite file on your server. Every call needs a key, which the phone gets once when you sign in. The nightly choice sends the texts of public articles and the titles you voted on or read well to the model; a question sends that article and your questions about it. Fetched articles belong to their authors: they are kept for your own reading and are never part of this repository.
+Everything you read, vote on and ask stays in one SQLite file on your server. Every call needs a key, which the phone gets once when you sign in, or the session of a browser you signed in. The nightly choice sends the texts of public articles and the titles you voted on or read well to the model; a question sends that article and your questions about it. Fetched articles belong to their authors: they are kept for your own reading and are never part of this repository.
 
 ## Credits
 
@@ -69,4 +93,4 @@ Fonts: [Literata](https://github.com/googlefonts/literata) and [Jost](https://gi
 
 ## Licence
 
-[MIT](LICENSE). The fonts keep their own licence, the SIL Open Font License.
+[MIT](LICENSE). The fonts keep their own licence, the SIL Open Font License. `web/temml.min.js` is [Temml](https://temml.org), MIT, licence beside it.
