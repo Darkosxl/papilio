@@ -5,7 +5,7 @@ from starlette.middleware import Middleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
-from . import ask, db as store, fulltext, history, keep, net, paths, quote, tex
+from . import ask, db as store, fulltext, history, keep, net, pages, paths, quote, tex, webauth
 
 BASE = os.environ.get("PAPILIO_BASE", "http://127.0.0.1:8795")
 PORT = int(os.environ.get("PAPILIO_PORT", 8795))
@@ -34,20 +34,38 @@ def new_code(db):
     return f"{BASE}/open#{code}"
 
 
+def sign_in(db, request):
+    """The app's Bearer key, or, where the web side is on and no key was sent, the browser's session cookie.
+    A write by cookie must also come from our own page: its Origin and the session's CSRF token."""
+    kind, _, token = request.headers.get("authorization", "").partition(" ")
+    web = request.app.state.web
+    if kind.lower() != "bearer":
+        session = web.session(db, request) if web else None
+        if not session:
+            raise No(401, "no_key", "Sign in again.")
+        if request.method not in ("GET", "HEAD"):
+            if not web.same_origin(request):
+                raise No(403, "bad_origin", "That did not come from this site.")
+            if not web.csrf_ok(session, request.headers.get("x-csrf-token")):
+                raise No(403, "bad_csrf", "That did not come from this page.")
+        request.scope["papilio.device"] = "web"
+        return
+    row = db.execute("select * from token where hash=?", (h(token),)).fetchone()
+    if not row:
+        raise No(401, "no_key", "Sign in again.")
+    request.scope["papilio.device"] = row["device"]
+    if (row["seen"] or "")[:13] != stamp()[:13]:
+        with db:
+            db.execute("update token set seen=? where hash=?", (stamp(), row["hash"]))
+
+
 def route(f, key=True):
     """Runs in a worker thread with its own connection; errors become the JSON of API.md."""
     def call(request, body=None):
         with contextlib.closing(store.connect()) as db:
             try:
                 if key:
-                    kind, _, token = request.headers.get("authorization", "").partition(" ")
-                    row = db.execute("select * from token where hash=?", (h(token),)).fetchone() if kind.lower() == "bearer" else None
-                    if not row:
-                        raise No(401, "no_key", "Sign in again.")
-                    request.scope["papilio.device"] = row["device"]
-                    if (row["seen"] or "")[:13] != stamp()[:13]:
-                        with db:
-                            db.execute("update token set seen=? where hash=?", (stamp(), row["hash"]))
+                    sign_in(db, request)
                 out = f(db, request) if body is None else f(db, request, body)
             except No as e:
                 return JSONResponse(e.body, e.status)
@@ -312,18 +330,33 @@ async def open_page(request):
     return HTMLResponse(OPEN, headers={"cache-control": "no-store", "referrer-policy": "no-referrer",
                                        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"})
 
-app = Starlette(routes=[
-    Route("/open", open_page),
-    Route("/v1/health", route(health, key=False)), Route("/v1/pair", route(pair, key=False), methods=["POST"]),
-    Route("/v1/morning", route(morning)), Route("/v1/garden", route(garden)), Route("/v1/events", route(events), methods=["POST"]),
-    Route("/v1/history", route(viewed), methods=["POST"]),
-    Route("/v1/ask", route(asking), methods=["POST"]), Route("/v1/pieces/{id}/asks", route(asks)),
-    Route("/v1/pieces/{id}", route(one)), Route("/v1/pieces/{id}/pdf", route(pdf)), Route("/v1/media/{name}", route(media)),
-], middleware=[Middleware(GZipMiddleware, minimum_size=800)])
+def build(web=None):
+    """The whole server; with `web` (webauth.load) it also serves the web app and takes its cookie."""
+    routes = [
+        Route("/open", open_page),
+        Route("/v1/health", route(health, key=False)), Route("/v1/pair", route(pair, key=False), methods=["POST"]),
+        Route("/v1/morning", route(morning)), Route("/v1/garden", route(garden)), Route("/v1/events", route(events), methods=["POST"]),
+        Route("/v1/history", route(viewed), methods=["POST"]),
+        Route("/v1/ask", route(asking), methods=["POST"]), Route("/v1/pieces/{id}/asks", route(asks)),
+        Route("/v1/pieces/{id}", route(one)), Route("/v1/pieces/{id}/pdf", route(pdf)), Route("/v1/media/{name}", route(media)),
+    ]
+    guard = [Middleware(pages.Headers, web=web)] if web else []
+    made = Starlette(routes=routes + (pages.routes() if web else []),
+                     middleware=guard + [Middleware(GZipMiddleware, minimum_size=800)])
+    made.state.web = web
+    return made
+
+
+app = build()
 
 
 def serve():
     import uvicorn
     keep = store.connect()      # one stays open, so the write-ahead files are not made and removed at every call
     keep.execute("select 1 from piece").fetchone()
-    uvicorn.run(app, host="127.0.0.1", port=PORT, access_log=False, server_header=False)
+    try:
+        web = webauth.load(os.environ, PORT)
+    except webauth.ConfigError as e:
+        raise SystemExit(f"web sign-in: {e}")
+    # behind a web server on this machine, the address of the one signing in comes in X-Forwarded-For
+    uvicorn.run(build(web), host="127.0.0.1", port=PORT, access_log=False, server_header=False, forwarded_allow_ips="127.0.0.1")

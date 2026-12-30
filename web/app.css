@@ -1,0 +1,23 @@
+@font-face { font-family: Literata; src: url(/fonts/Literata.ttf) format("truetype"); font-weight: 200 900; font-style: normal; font-display: swap; }
+@font-face { font-family: Literata; src: url(/fonts/Literata-Italic.ttf) format("truetype"); font-weight: 200 900; font-style: italic; font-display: swap; }
+@font-face { font-family: Jost; src: url(/fonts/Jost.ttf) format("truetype"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --ground: #dfe4d8; --ink: #151b21; --ink2: #3c434a; --ink3: #555c63;
+  --rule: rgba(21, 27, 33, .16); --paper: #fff;
+  --serif: Literata, Georgia, serif; --sans: Jost, system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { background: var(--ground); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 17px/1.55 var(--serif); font-optical-sizing: auto; font-variant-numeric: oldstyle-nums; }
+
+/* signing in */
+.door { max-width: 21em; margin: 18vh auto; padding: 0 28px; }
+.door h1 { font: 500 34px/1.1 var(--sans); letter-spacing: .01em; margin: 0 0 28px; }
+.door label { display: block; font: 15px/1.4 var(--sans); color: var(--ink3); margin-bottom: 8px; }
+.door input[type=email] { width: 100%; font: 18px var(--serif); color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; padding: 6px 0; margin-bottom: 26px; }
+.door input[type=email]:focus { outline: 0; border-bottom-color: var(--ink); }
+.door button { font: 500 16px var(--sans); color: var(--ground); background: var(--ink); border: 0; border-radius: 999px; padding: 11px 26px; cursor: pointer; }
+.door a { color: var(--ink2); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
