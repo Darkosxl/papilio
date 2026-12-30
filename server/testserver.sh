@@ -23,6 +23,8 @@ a, b = sqlite3.connect(f"file:{live}/papilio.db?mode=ro", uri=True), sqlite3.con
 a.backup(b)
 for t in ("token", "code", "event", "visit", "seen", "honesty", "night", "ask", "verdict"):
     b.execute(f"delete from {t}")
+for (t,) in b.execute("select name from sqlite_master where name in ('web_session', 'web_login_token')").fetchall():
+    b.execute(f"delete from {t}")       # nobody signed in on the web stays signed in on the copy
 last = b.execute("select max(date) from morning").fetchone()[0]
 today = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date().isoformat()
 for t, c in (("morning", "date"), ("shown", "date"), ("offer", "morning"), ("spare", "date")):
