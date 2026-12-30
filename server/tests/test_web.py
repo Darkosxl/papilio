@@ -84,7 +84,7 @@ def test_a_half_setup_stops_the_server(change):
 
 def test_defaults_and_local_development():
     web = webauth.load(ENV, 8795)
-    assert (web.session_ttl, web.link_ttl, web.login_max_ip, web.login_max_all, web.login_window) == (604800, 900, 3, 10, 900)
+    assert (web.session_ttl, web.link_ttl) == (604800, 900)
     assert web.secure and web.cookie == "__Host-papilio_sid" and web.smtp["port"] == 587 and web.smtp["tls"] == "starttls"
     dev = webauth.load({"PAPILIO_WEB_DEV": "1", "PAPILIO_OWNER_EMAIL": OWNER}, 8797)
     assert not dev.secure and dev.cookie == "papilio_sid" and dev.transport == "file" and "127.0.0.1:8797" in dev.hosts
@@ -197,45 +197,12 @@ def test_session_says_when_it_ends(web):
 
 
 # ---- limits and foreign sites
-def used_up(place):
-    place.execute("update web_login_token set used=1")
-    place.commit()
-
-
-def test_mails_are_limited_and_the_answer_stays_the_same(web, place):
-    seen = []
-    for _ in range(5):
-        r = mail(web)
-        seen.append((r.status_code, r.text))
-        used_up(place)
-    assert len(webauth.MAILBOX) == 3 and len(set(seen)) == 1 and seen[0][0] == 200
-
-
-def test_mails_are_limited_for_everyone_together(place, monkeypatch):
-    web, c = server(monkeypatch, PAPILIO_LOGIN_MAX_PER_IP="100", PAPILIO_LOGIN_MAX_GLOBAL="2")
-    for _ in range(3):
-        mail(c)
-        used_up(place)
-    assert len(webauth.MAILBOX) == 2
-
-
 def test_strangers_cannot_keep_the_owner_out(web):
-    for i in range(40):
+    for i in range(20):
         assert web.post("/login", data={"email": f"n{i}@example.org"}, headers=HERE).status_code == 200
         assert web.post("/login/confirm", data={"t": "x" * 43}, headers=HERE).status_code == 403
     mail(web)
     assert web.post("/login/confirm", data={"t": link()}, headers=HERE).status_code == 303
-
-
-def test_throttle_forgets_after_its_window_and_stays_small():
-    now = [0.0]
-    t = webauth.Throttle(2, 100, 60, max_keys=3, clock=lambda: now[0])
-    assert [t.hit("a") for _ in range(3)] == [0, 0, 60]
-    for k in "bcde":
-        t.hit(k)
-    assert len(t.keys) <= 3
-    now[0] = 61
-    assert t.hit("a") == 0
 
 
 @pytest.mark.parametrize("headers", [{}, {"origin": "https://evil.example"}, {"origin": "null"},

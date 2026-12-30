@@ -27,41 +27,8 @@ class ConfigError(Exception):
     pass
 
 
-class TooMany(Exception):
-    pass
-
-
 def digest(s):
     return hashlib.sha256(s.encode()).hexdigest()
-
-
-class Throttle:
-    """Fixed windows, one per address and one for all together; at most max_keys addresses are remembered."""
-
-    def __init__(self, per_key, everyone, window, max_keys=1000, clock=time.monotonic):
-        self.per_key, self.everyone, self.window, self.max_keys, self.clock = per_key, everyone, window, max_keys, clock
-        self.keys, self.all, self.lock = {}, [0, None], threading.Lock()
-
-    def hit(self, key):
-        """Count one try. 0 if it may go on, else the seconds until it may."""
-        now = self.clock()
-        with self.lock:
-            if self.all[1] is None or now - self.all[1] >= self.window:
-                self.all[:] = [0, now]
-            if len(self.keys) >= self.max_keys:
-                for k in [k for k, v in self.keys.items() if now - v[1] >= self.window]:
-                    del self.keys[k]
-                while len(self.keys) >= self.max_keys:
-                    del self.keys[min(self.keys, key=lambda k: self.keys[k][1])]
-            e = self.keys.get(key)
-            if not e or now - e[1] >= self.window:
-                e = self.keys[key] = [0, now]
-            for count, since, limit in ((e[0], e[1], self.per_key), (self.all[0], self.all[1], self.everyone)):
-                if count >= limit:
-                    return max(1, int(self.window - (now - since)))
-            e[0] += 1
-            self.all[0] += 1
-            return 0
 
 
 def _int(env, name, default, lo, hi):
@@ -88,13 +55,9 @@ class Web:
     smtp: dict = field(default_factory=dict)
     link_ttl: int = 900
     session_ttl: int = 7 * 86400
-    login_max_ip: int = 3
-    login_max_all: int = 10
-    login_window: int = 900
 
     def __post_init__(self):
         self.cookie = ("__Host-" if self.secure else "") + COOKIE
-        self.sending = Throttle(self.login_max_ip, self.login_max_all, self.login_window)       # mails, not requests
 
     # ---- who is asking
     def our_host(self, request):
@@ -123,16 +86,16 @@ class Web:
         return bool(sent) and hmac.compare_digest(sent.encode("utf-8", "replace"), session["csrf"].encode())
 
     # ---- the link
-    def ask_for_link(self, email, peer):
+    def ask_for_link(self, email):
         """Does everything in a thread of its own, the owner's address or not, so that the answer to the
         browser is the same and takes the same time."""
-        t = threading.Thread(target=self._link, args=(email.strip().lower()[:254], peer), daemon=True)
+        t = threading.Thread(target=self._link, args=(email.strip().lower()[:254],), daemon=True)
         _threads[:] = [x for x in _threads if x.is_alive()] + [t]
         t.start()
 
-    def _link(self, email, peer):
-        """Only the owner's address does anything, so strangers cannot use up a limit that would keep him out.
-        While a link is unused and young, asking again sends nothing and leaves it good: nobody can cancel it."""
+    def _link(self, email):
+        """Only the owner's address does anything. While a link is unused and young, asking again sends nothing and
+        leaves it good: nobody can cancel it, and no flood of requests makes more than one mail in that time."""
         if not hmac.compare_digest(email.encode("utf-8", "replace"), self.owner.encode()):
             return
         token, now = secrets.token_urlsafe(32), time.time()
@@ -145,8 +108,6 @@ class Web:
                 if not fresh:
                     return
                 try:
-                    if self.sending.hit(peer):
-                        raise TooMany()
                     self.send(token)
                 except Exception:
                     with db:
@@ -247,7 +208,4 @@ def load(env, port):
     return Web(origin=origin, hosts=frozenset(hosts), origins=frozenset(origins), secure=secure, owner=owner,
                transport=transport, smtp=smtp,
                link_ttl=_int(env, "PAPILIO_LINK_TTL", 900, 60, 3600),
-               session_ttl=_int(env, "PAPILIO_SESSION_TTL", 7 * 86400, 60, 90 * 86400),
-               login_max_ip=_int(env, "PAPILIO_LOGIN_MAX_PER_IP", 3, 1, 1000),
-               login_max_all=_int(env, "PAPILIO_LOGIN_MAX_GLOBAL", 10, 1, 100_000),
-               login_window=_int(env, "PAPILIO_LOGIN_WINDOW", 900, 1, 86400))
+               session_ttl=_int(env, "PAPILIO_SESSION_TTL", 7 * 86400, 60, 90 * 86400))

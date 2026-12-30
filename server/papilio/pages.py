@@ -74,8 +74,10 @@ async def login_post(request):
     web = _web(request)
     if not web.same_origin(request):
         return _foreign()
-    web.ask_for_link((await _form(request)).get("email", ""), request.client.host if request.client else "")
-    return _say(f"If that is the owner's address, a sign-in link is on its way. It works once, for {web.link_ttl // 60} minutes.")
+    web.ask_for_link((await _form(request)).get("email", ""))
+    minutes = web.link_ttl // 60
+    return _say(f"If that is the owner's address, a sign-in link is on its way. It works once, for {minutes} minutes. "
+                f"If you asked in the last {minutes} minutes, use that mail.")
 
 
 async def confirm(request):
