@@ -1,0 +1,49 @@
+name: mobile
+# Started by hand only, since Mac minutes are dear: one run builds both iOS apps.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.7
+
+jobs:
+  ios:
+    # This runner is the iOS build. The device app is unsigned;
+    # it is signed afterwards with the ad-hoc profile for org.exposureai.papilio.
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
+      - run: flutter pub get
+        working-directory: mobile
+      - run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }} --dart-define=PAPILIO_SHA=${{ github.sha }}
+        working-directory: mobile
+      - name: package the unsigned app
+        run: |
+          cd mobile/build/ios/iphoneos
+          mkdir Payload && cp -r Runner.app Payload/
+          zip -qry papilio-ios-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: papilio-ios-unsigned
+          path: mobile/build/ios/iphoneos/papilio-ios-unsigned.ipa
+      # The simulator app.
+      - run: flutter build ios --simulator --build-number=${{ github.run_number }} --dart-define=PAPILIO_SHA=${{ github.sha }}
+        working-directory: mobile
+      - name: package the simulator app
+        run: |
+          lipo -archs mobile/build/ios/iphonesimulator/Runner.app/Runner || true
+          cd mobile/build/ios/iphonesimulator && zip -qry ../papilio-ios-simulator.zip Runner.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: papilio-ios-simulator-app
+          path: mobile/build/ios/papilio-ios-simulator.zip

@@ -1,0 +1,439 @@
+{
+ "flowers": [
+  {
+   "id": "arxiv-2612.34054",
+   "kind": "arxiv",
+   "source": "arXiv",
+   "title": "When Tool-Using Agents Write After Verification",
+   "authors": [
+    "Zehua Zhang",
+    "Han Zhang",
+    "Shiyuan Wang",
+    "Weilun Liu",
+    "Yifan Yang",
+    "Lanyu Li"
+   ],
+   "date": "2026-12-21",
+   "url": "https://arxiv.org/abs/2612.34054",
+   "far": false,
+   "subject": "agents",
+   "words": 7800,
+   "pages": 13,
+   "minutes": 34,
+   "wing": {
+    "u": [
+     0.16524,
+     0.1981,
+     0.1886,
+     0.98564,
+     0.64539,
+     0.68432,
+     0.68021,
+     0.60471,
+     0.39238,
+     0.10269
+    ],
+    "kind": "arxiv",
+    "size": 1.141
+   },
+   "read": true,
+   "vote": "love",
+   "text": "full",
+   "rev": "r1",
+   "loved_at": "2026-12-24T05:00:00Z",
+   "line": "Once the required evidence is available, a tool-using agent can keep checking, submit the wrong update, or reach the target and fail to finish.",
+   "cuts": [
+    39,
+    77,
+    102
+   ],
+   "date_by": "day"
+  },
+  {
+   "id": "arxiv-2612.33934",
+   "kind": "arxiv",
+   "source": "arXiv",
+   "title": "Self-Reinforcing Safety Failures in LLM Agents: When Models Confirm Themselves",
+   "authors": [
+    "Zesen Liu",
+    "Yuxuan Guo",
+    "Ranjie Duan",
+    "Richeng Xuan",
+    "Zhichao Hu",
+    "Dongdong She"
+   ],
+   "date": "2026-12-21",
+   "url": "https://arxiv.org/abs/2612.33934",
+   "far": false,
+   "subject": "agents",
+   "words": null,
+   "pages": null,
+   "minutes": null,
+   "wing": {
+    "u": [
+     0.05611,
+     0.3772,
+     0.27264,
+     0.97186,
+     0.7088,
+     0.31477,
+     0.35259,
+     0.06827,
+     0.4644,
+     0.0607
+    ],
+    "kind": "arxiv",
+    "size": 1
+   },
+   "read": true,
+   "vote": "love",
+   "text": "full",
+   "rev": "r1",
+   "loved_at": "2026-12-24T05:00:00Z",
+   "line": "Tool-using LLM agents can violate safety constraints while pursuing legitimate goals, even without adversarial inputs.",
+   "cuts": [
+    84
+   ],
+   "date_by": "day"
+  },
+  {
+   "id": "harness-engineering",
+   "kind": "blog",
+   "source": "Lilian Weng",
+   "title": "Harness Engineering for Self-Improvement",
+   "authors": [
+    "Lilian Weng"
+   ],
+   "date": "2026-07-04",
+   "url": "https://lilianweng.github.io/posts/2026-07-04-harness/",
+   "far": false,
+   "subject": "agents",
+   "words": 6557,
+   "pages": null,
+   "minutes": 29,
+   "wing": {
+    "u": [
+     0.04544,
+     0.32952,
+     0.54558,
+     0.64572,
+     0.8524,
+     0.11007,
+     0.50827,
+     0.09029,
+     0.47986,
+     0.18371
+    ],
+    "kind": "blog",
+    "size": 1.118
+   },
+   "read": true,
+   "vote": "love",
+   "text": "full",
+   "rev": "r1",
+   "loved_at": "2026-12-24T05:00:00Z",
+   "line": "The concept of recursive self-improvement (RSI) dates back to I. J. Good (1965), where he defined an “ultraintelligent machine” as a system that can surpass humans in all intellectual activities and design better machines to improve itself.",
+   "cuts": [
+    79
+   ],
+   "date_by": "day"
+  },
+  {
+   "id": "arxiv-2612.36745",
+   "kind": "arxiv",
+   "source": "arXiv",
+   "title": "Measuring and Improving Sparse Autoencoder Monosemanticity",
+   "authors": [
+    "Yunhang Yao",
+    "Shijie Ren",
+    "Haoyang Zhou",
+    "Xiting Wang",
+    "Zongwei Wang",
+    "Jialing Tao",
+    "Jiaqi Weng"
+   ],
+   "date": "2026-12-22",
+   "url": "https://arxiv.org/abs/2612.36745",
+   "far": false,
+   "subject": "interpretability",
+   "words": null,
+   "pages": null,
+   "minutes": null,
+   "wing": {
+    "u": [
+     0.05436,
+     0.45945,
+     0.73243,
+     0.30976,
+     0.13667,
+     0.84864,
+     0.17491,
+     0.31638,
+     0.70605,
+     0.62853
+    ],
+    "kind": "arxiv",
+    "size": 1
+   },
+   "read": true,
+   "vote": "love",
+   "text": "full",
+   "rev": "r1",
+   "loved_at": "2026-12-24T05:00:00Z",
+   "line": "Sparse autoencoders (SAEs) have recently attracted substantial attention in the field of mechanistic interpretability as a promising tool for interpreting the internal representations of large language models (LLMs), due to their ability to decompose dense LLM activations into more monosemantic and interpretable features.",
+   "cuts": [
+    215
+   ],
+   "date_by": "day"
+  },
+  {
+   "id": "arxiv-2612.35760",
+   "kind": "arxiv",
+   "source": "arXiv",
+   "title": "Evolutionary Search for Epistatic Circuits in LLMs",
+   "authors": [
+    "Aviral Chawla",
+    "Giorgio Boccarella",
+    "Juniper Lovato"
+   ],
+   "date": "2026-12-21",
+   "url": "https://arxiv.org/abs/2612.35760",
+   "far": false,
+   "subject": "interpretability",
+   "words": 15000,
+   "pages": 25,
+   "minutes": 65,
+   "wing": {
+    "u": [
+     0.20728,
+     0.49794,
+     0.52948,
+     0.83143,
+     0.22968,
+     0.3255,
+     0.35411,
+     0.28277,
+     0.92271,
+     0.50106
+    ],
+    "kind": "arxiv",
+    "size": 1.22
+   },
+   "read": true,
+   "vote": "love",
+   "text": "full",
+   "rev": "r1",
+   "loved_at": "2026-12-24T05:00:00Z",
+   "line": "We show that simple evolutionary search is an effective tool for discovering sparse, faithful circuits in language models.",
+   "cuts": [
+    83
+   ],
+   "date_by": "day"
+  },
+  {
+   "id": "arxiv-2612.35523",
+   "kind": "arxiv",
+   "source": "arXiv",
+   "title": "States Before Pixels: Large-scale Text-to-Video Generation in Representation Space",
+   "authors": [
+    "Tianxing Wu",
+    "Yuanzheng Ci",
+    "Kaixin Ding",
+    "Xin Tao",
+    "Pengfei Wan",
+    "Ziwei Liu"
+   ],
+   "date": "2026-12-21",
+   "url": "https://arxiv.org/abs/2612.35523",
+   "far": false,
+   "subject": "image and video",
+   "words": null,
+   "pages": null,
+   "minutes": null,
+   "wing": {
+    "u": [
+     0.17647,
+     0.35818,
+     0.97254,
+     0.18917,
+     0.58971,
+     0.61802,
+     0.55377,
+     0.90456,
+     0.35966,
+     0.91882
+    ],
+    "kind": "arxiv",
+    "size": 1
+   },
+   "read": true,
+   "vote": "love",
+   "text": "full",
+   "rev": "r1",
+   "loved_at": "2026-12-24T05:00:00Z",
+   "line": "Video representations learned by vision foundation models encode scene semantics and dynamics as spatiotemporal world states beyond pixel appearance.",
+   "cuts": [],
+   "date_by": "day"
+  },
+  {
+   "id": "powerful",
+   "kind": "essay",
+   "source": "Paul Graham",
+   "title": "Making Startups Powerful",
+   "authors": [
+    "Paul Graham"
+   ],
+   "date": "2026-09-01",
+   "url": "https://paulgraham.com/powerful.html",
+   "far": false,
+   "subject": "startups",
+   "words": 2944,
+   "pages": null,
+   "minutes": 13,
+   "wing": {
+    "u": [
+     0.42831,
+     0.67359,
+     0.18968,
+     0.3938,
+     0.87903,
+     0.10675,
+     0.90492,
+     0.15314,
+     0.84386,
+     0.93601
+    ],
+    "kind": "essay",
+    "size": 1.009
+   },
+   "read": true,
+   "vote": "love",
+   "text": "full",
+   "rev": "r1",
+   "loved_at": "2026-12-24T05:00:00Z",
+   "line": "One of the most useful heuristics I have when doing office hours with startups is to ask: what would make this company more powerful?",
+   "cuts": [
+    88
+   ],
+   "date_by": "month"
+  },
+  {
+   "id": "greatwork",
+   "kind": "essay",
+   "source": "Paul Graham",
+   "title": "How to Do Great Work",
+   "authors": [
+    "Paul Graham"
+   ],
+   "date": "2023-07-01",
+   "url": "https://paulgraham.com/greatwork.html",
+   "far": false,
+   "subject": "work",
+   "words": 11820,
+   "pages": null,
+   "minutes": 51,
+   "wing": {
+    "u": [
+     0.50322,
+     0.87583,
+     0.56001,
+     0.64348,
+     0.50457,
+     0.09865,
+     0.69161,
+     0.99065,
+     0.5124,
+     0.72484
+    ],
+    "kind": "essay",
+    "size": 1.197
+   },
+   "read": true,
+   "vote": "love",
+   "text": "full",
+   "rev": "r1",
+   "loved_at": "2026-12-24T05:00:00Z",
+   "line": "If you collected lists of techniques for doing great work in a lot of different fields, what would the intersection look like?",
+   "cuts": [
+    86
+   ],
+   "date_by": "month"
+  },
+  {
+   "id": "arxiv-2612.41299",
+   "kind": "arxiv",
+   "source": "arXiv",
+   "title": "A Superquadratic Quantum Speedup in the Random Oracle Model",
+   "authors": [
+    "Andrew M. Childs",
+    "Amin Shiraz Gilani"
+   ],
+   "date": "2026-12-24",
+   "url": "https://arxiv.org/abs/2612.41299",
+   "far": false,
+   "subject": "quantum",
+   "words": 12000,
+   "pages": 20,
+   "minutes": 52,
+   "wing": {
+    "u": [
+     0.93353,
+     0.67012,
+     0.48555,
+     0.84895,
+     0.05228,
+     0.23496,
+     0.13569,
+     0.02693,
+     0.8074,
+     0.80923
+    ],
+    "kind": "arxiv",
+    "size": 1.199
+   },
+   "read": true,
+   "vote": "love",
+   "text": "full",
+   "rev": "r1",
+   "loved_at": "2026-12-24T05:00:00Z",
+   "line": "We study classical simulation of quantum query algorithms in the random oracle model, where the input is a uniformly random bit string.",
+   "cuts": [
+    84
+   ],
+   "date_by": "day"
+  }
+ ],
+ "learned": [
+  {
+   "subject": "agents",
+   "count": 3,
+   "less": false
+  },
+  {
+   "subject": "interpretability",
+   "count": 2,
+   "less": false
+  },
+  {
+   "subject": "image and video",
+   "count": 1,
+   "less": false
+  },
+  {
+   "subject": "startups",
+   "count": 1,
+   "less": false
+  },
+  {
+   "subject": "work",
+   "count": 1,
+   "less": false
+  },
+  {
+   "subject": "quantum",
+   "count": 1,
+   "less": false
+  }
+ ],
+ "check": null
+}

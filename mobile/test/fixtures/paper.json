@@ -1,0 +1,446 @@
+{
+ "id": "arxiv-2612.36745",
+ "kind": "arxiv",
+ "source": "arXiv",
+ "title": "Measuring and Improving Sparse Autoencoder Monosemanticity",
+ "authors": [
+  "Yunhang Yao",
+  "Shijie Ren",
+  "Haoyang Zhou",
+  "Xiting Wang",
+  "Zongwei Wang",
+  "Jialing Tao",
+  "Jiaqi Weng"
+ ],
+ "date": "2026-12-22",
+ "url": "https://arxiv.org/abs/2612.36745",
+ "far": false,
+ "subject": "interpretability",
+ "words": null,
+ "pages": null,
+ "minutes": null,
+ "wing": {
+  "u": [
+   0.05436,
+   0.45945,
+   0.73243,
+   0.30976,
+   0.13667,
+   0.84864,
+   0.17491,
+   0.31638,
+   0.70605,
+   0.62853
+  ],
+  "kind": "arxiv",
+  "size": 1
+ },
+ "read": false,
+ "vote": null,
+ "text": "full",
+ "rev": "r1",
+ "abstract": "Sparse autoencoders (SAEs) have recently attracted substantial attention in the field of mechanistic interpretability as a promising tool for interpreting the internal representations of large language models (LLMs), due to their ability to decompose dense LLM activations into more monosemantic and interpretable features. However, the training objectives of most existing SAEs primarily focus on reconstruction fidelity and sparsity, without explicitly encouraging semantic disentanglement. As a result, many SAE features are not monosemantic in a strict sense: a single feature often responds to multiple unrelated patterns, which limits both interpretability of SAE features and the effectiveness of feature-level model interventions. In this paper, we investigate the monosemanticity of features learned by SAEs. Specifically, we first introduce a simple monosemanticity metric that measures the monosemanticity of a feature by computing the similarity among context-aware embeddings of all tokens that strongly activate a given feature. We then propose the Contrastive Latents Sparse Autoencoder (CLSAE), which imposes contrastive learning constraints on SAE latent representations and jointly optimizes reconstruction and contrastive objectives. This training paradigm encourages polysemous latent units to decompose into a larger set of semantically purer latent units, thereby improving the monosemanticity of the learned features. Extensive experiments conducted on Llama-3.2-1B-Instruct demonstrate that CLSAE extracts more interpretable features and achieves higher monosemanticity scores. Moreover, CLSAE enables more effective control of model behavior in downstream model steering tasks. The code is available at https://anonymous.4open.science/r/CLSAE-C621",
+ "pdf": "/v1/pieces/arxiv-2612.36745/pdf",
+ "body": [
+  {
+   "b": "h",
+   "level": 2,
+   "t": [
+    {
+     "t": "1 A made-up text for the tests"
+    }
+   ]
+  },
+  {
+   "b": "p",
+   "t": [
+    {
+     "t": "Each feature "
+    },
+    {
+     "tex": "f_i(x)",
+     "alt": "fᵢ(x)"
+    },
+    {
+     "t": " fires on some words. We "
+    },
+    {
+     "t": "score",
+     "i": true
+    },
+    {
+     "t": " how close those words are in meaning, with "
+    },
+    {
+     "t": "no labels",
+     "b": true
+    },
+    {
+     "t": " and one call to "
+    },
+    {
+     "t": "encode()",
+     "code": true
+    },
+    {
+     "t": "."
+    },
+    {
+     "t": "1",
+     "sup": true
+    },
+    {
+     "t": " See "
+    },
+    {
+     "t": "the code",
+     "href": "https://example.org/code"
+    },
+    {
+     "t": "."
+    }
+   ]
+  },
+  {
+   "b": "math",
+   "tex": "M_i = \\frac{1}{|S_i|^2} \\sum_{a,b \\in S_i} \\cos(e_a, e_b)",
+   "alt": "Mᵢ = mean of cos(eₐ, e_b)",
+   "label": "(1)"
+  },
+  {
+   "b": "fig",
+   "images": [
+    {
+     "src": "/v1/media/fig1.png",
+     "w": 1200,
+     "h": 560,
+     "alt": "Two rising lines"
+    }
+   ],
+   "label": "Figure 1",
+   "caption": [
+    {
+     "t": "The score rises with training, for the plain model and for ours, up to "
+    },
+    {
+     "tex": "\\lambda = 0.3",
+     "alt": "λ = 0.3"
+    },
+    {
+     "t": "."
+    }
+   ]
+  },
+  {
+   "b": "h",
+   "level": 3,
+   "t": [
+    {
+     "t": "1.1 What follows"
+    }
+   ]
+  },
+  {
+   "b": "list",
+   "ordered": true,
+   "start": null,
+   "items": [
+    [
+     {
+      "b": "p",
+      "t": [
+       {
+        "t": "Take the words that make a feature fire."
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "b": "p",
+      "t": [
+       {
+        "t": "Compare them:"
+       }
+      ]
+     },
+     {
+      "b": "list",
+      "ordered": false,
+      "items": [
+       [
+        {
+         "b": "p",
+         "t": [
+          {
+           "t": "close in meaning, one idea;"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "b": "p",
+         "t": [
+          {
+           "t": "far apart, more than one."
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "b": "quote",
+   "blocks": [
+    {
+     "b": "p",
+     "t": [
+      {
+       "t": "A feature should stand for one thing, and a reader should be able to say which."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "b": "code",
+   "lang": "python",
+   "text": "def score(feature, words):\n    e = embed(top(words, by=feature, n=50))\n    return (e @ e.T).mean()  # near one: a single idea"
+  },
+  {
+   "b": "h",
+   "level": 4,
+   "t": [
+    {
+     "t": "Numbers"
+    }
+   ]
+  },
+  {
+   "b": "table",
+   "label": "Table 1",
+   "caption": [
+    {
+     "t": "Scores, higher is better."
+    }
+   ],
+   "rows": [
+    [
+     {
+      "t": [
+       {
+        "t": "Model"
+       }
+      ],
+      "head": true,
+      "cols": 1,
+      "rows": 2
+     },
+     {
+      "t": [
+       {
+        "t": "Score"
+       }
+      ],
+      "head": true,
+      "cols": 2,
+      "rows": 1
+     },
+     {
+      "t": [
+       {
+        "t": "Notes on the run"
+       }
+      ],
+      "head": true,
+      "cols": 1,
+      "rows": 2
+     }
+    ],
+    [
+     {
+      "t": [
+       {
+        "t": "plain"
+       }
+      ],
+      "head": true,
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "t": [
+       {
+        "t": "ours"
+       }
+      ],
+      "head": true,
+      "cols": 1,
+      "rows": 1
+     }
+    ],
+    [
+     {
+      "t": [
+       {
+        "t": "Small"
+       }
+      ],
+      "head": false,
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "t": [
+       {
+        "t": "0.41"
+       }
+      ],
+      "head": false,
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "t": [
+       {
+        "t": "0.58"
+       }
+      ],
+      "head": false,
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "t": [
+       {
+        "t": "three seeds, the middle one is shown here"
+       }
+      ],
+      "head": false,
+      "cols": 1,
+      "rows": 1
+     }
+    ],
+    [
+     {
+      "t": [
+       {
+        "t": "Large"
+       }
+      ],
+      "head": false,
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "t": [
+       {
+        "t": "0.44"
+       }
+      ],
+      "head": false,
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "t": [
+       {
+        "t": "0.63"
+       }
+      ],
+      "head": false,
+      "cols": 1,
+      "rows": 1
+     },
+     {
+      "t": [
+       {
+        "t": "one seed"
+       }
+      ],
+      "head": false,
+      "cols": 1,
+      "rows": 1
+     }
+    ]
+   ]
+  },
+  {
+   "b": "rule"
+  },
+  {
+   "b": "math",
+   "tex": "\\notacommand{x",
+   "alt": "a formula that cannot be drawn",
+   "label": null
+  },
+  {
+   "b": "p",
+   "t": [
+    {
+     "t": "This is the last line of the text."
+    }
+   ]
+  },
+  {
+   "b": "fold",
+   "t": [
+    {
+     "t": "Appendix A How the words were chosen"
+    }
+   ],
+   "blocks": [
+    {
+     "b": "p",
+     "t": [
+      {
+       "t": "Only for those who open it: we took the first fifty."
+      }
+     ]
+    },
+    {
+     "b": "h",
+     "level": 3,
+     "t": [
+      {
+       "t": "A.1 Ties"
+      }
+     ]
+    },
+    {
+     "b": "p",
+     "t": [
+      {
+       "t": "A tie is broken by the order in the text."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "b": "notes",
+   "items": [
+    {
+     "n": "1",
+     "t": [
+      {
+       "t": "The words are the fifty that make it fire most."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "images": [
+  "/v1/media/fig1.png"
+ ],
+ "line": "Sparse autoencoders (SAEs) have recently attracted substantial attention in the field of mechanistic interpretability as a promising tool for interpreting the internal representations of large language models (LLMs), due to their ability to decompose dense LLM activations into more monosemantic and interpretable features.",
+ "cuts": [
+  215
+ ],
+ "date_by": "day"
+}

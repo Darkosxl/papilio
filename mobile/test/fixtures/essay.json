@@ -1,0 +1,62 @@
+{
+ "id": "powerful",
+ "kind": "essay",
+ "source": "Paul Graham",
+ "title": "Making Startups Powerful",
+ "authors": [
+  "Paul Graham"
+ ],
+ "date": "2026-09-01",
+ "url": "https://paulgraham.com/powerful.html",
+ "far": false,
+ "subject": "startups",
+ "words": 2944,
+ "pages": null,
+ "minutes": 13,
+ "wing": {
+  "u": [
+   0.42831,
+   0.67359,
+   0.18968,
+   0.3938,
+   0.87903,
+   0.10675,
+   0.90492,
+   0.15314,
+   0.84386,
+   0.93601
+  ],
+  "kind": "essay",
+  "size": 1.009
+ },
+ "read": false,
+ "vote": null,
+ "text": "full",
+ "rev": "r1",
+ "abstract": null,
+ "pdf": null,
+ "body": [
+  {
+   "b": "p",
+   "t": [
+    {
+     "t": "A made-up first paragraph, in place of the essay, for the tests."
+    }
+   ]
+  },
+  {
+   "b": "p",
+   "t": [
+    {
+     "t": "And a second one, which is the last."
+    }
+   ]
+  }
+ ],
+ "images": [],
+ "line": "One of the most useful heuristics I have when doing office hours with startups is to ask: what would make this company more powerful?",
+ "cuts": [
+  88
+ ],
+ "date_by": "month"
+}
