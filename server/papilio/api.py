@@ -35,11 +35,10 @@ def new_code(db):
 
 
 def sign_in(db, request):
-    """The app's Bearer key, or, where the web side is on and no key was sent, the browser's session cookie.
+    """The app's Bearer key, or, where the web side is on and no Authorization header was sent, the session cookie.
     A write by cookie must also come from our own page: its Origin and the session's CSRF token."""
-    kind, _, token = request.headers.get("authorization", "").partition(" ")
     web = request.app.state.web
-    if kind.lower() != "bearer":
+    if "authorization" not in request.headers:
         session = web.session(db, request) if web else None
         if not session:
             raise No(401, "no_key", "Sign in again.")
@@ -50,7 +49,8 @@ def sign_in(db, request):
                 raise No(403, "bad_csrf", "That did not come from this page.")
         request.scope["papilio.device"] = "web"
         return
-    row = db.execute("select * from token where hash=?", (h(token),)).fetchone()
+    kind, _, token = request.headers["authorization"].partition(" ")
+    row = db.execute("select * from token where hash=?", (h(token),)).fetchone() if kind.lower() == "bearer" else None
     if not row:
         raise No(401, "no_key", "Sign in again.")
     request.scope["papilio.device"] = row["device"]
@@ -358,5 +358,4 @@ def serve():
         web = webauth.load(os.environ, PORT)
     except webauth.ConfigError as e:
         raise SystemExit(f"web sign-in: {e}")
-    # behind a web server on this machine, the address of the one signing in comes in X-Forwarded-For
-    uvicorn.run(build(web), host="127.0.0.1", port=PORT, access_log=False, server_header=False, forwarded_allow_ips="127.0.0.1")
+    uvicorn.run(build(web), host="127.0.0.1", port=PORT, access_log=False, server_header=False, proxy_headers=False)

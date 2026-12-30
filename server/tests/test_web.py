@@ -125,11 +125,16 @@ def test_tokens_and_sessions_are_stored_as_hashes(web, place):
     assert token not in dump and web.cookies["__Host-papilio_sid"] not in dump
 
 
-def test_only_one_link_lives_and_it_ends(web, place):
-    mail(web)
+def test_asking_again_neither_sends_nor_cancels(web, place):
+    a = mail(web)
     first = link()
+    b = mail(web)
+    assert (a.status_code, a.text) == (b.status_code, b.text) and len(webauth.MAILBOX) == 1
+    assert web.post("/login/confirm", data={"t": first}, headers=HERE).status_code == 303
+
+
+def test_a_link_ends(web, place):
     mail(web)
-    assert web.post("/login/confirm", data={"t": first}, headers=HERE).status_code == 403
     place.execute("update web_login_token set expires=?", (time.time() - 1,))
     place.commit()
     assert web.post("/login/confirm", data={"t": link()}, headers=HERE).status_code == 403
@@ -192,14 +197,34 @@ def test_session_says_when_it_ends(web):
 
 
 # ---- limits and foreign sites
-def test_rate_limits(web):
-    assert [mail(web).status_code for _ in range(4)] == [200, 200, 200, 429]
-    assert len(webauth.MAILBOX) == 3
+def used_up(place):
+    place.execute("update web_login_token set used=1")
+    place.commit()
 
 
-def test_rate_limit_for_everyone_together(place, monkeypatch):
+def test_mails_are_limited_and_the_answer_stays_the_same(web, place):
+    seen = []
+    for _ in range(5):
+        r = mail(web)
+        seen.append((r.status_code, r.text))
+        used_up(place)
+    assert len(webauth.MAILBOX) == 3 and len(set(seen)) == 1 and seen[0][0] == 200
+
+
+def test_mails_are_limited_for_everyone_together(place, monkeypatch):
     web, c = server(monkeypatch, PAPILIO_LOGIN_MAX_PER_IP="100", PAPILIO_LOGIN_MAX_GLOBAL="2")
-    assert [mail(c).status_code for _ in range(3)] == [200, 200, 429]
+    for _ in range(3):
+        mail(c)
+        used_up(place)
+    assert len(webauth.MAILBOX) == 2
+
+
+def test_strangers_cannot_keep_the_owner_out(web):
+    for i in range(40):
+        assert web.post("/login", data={"email": f"n{i}@example.org"}, headers=HERE).status_code == 200
+        assert web.post("/login/confirm", data={"t": "x" * 43}, headers=HERE).status_code == 403
+    mail(web)
+    assert web.post("/login/confirm", data={"t": link()}, headers=HERE).status_code == 303
 
 
 def test_throttle_forgets_after_its_window_and_stays_small():
@@ -265,7 +290,8 @@ def test_the_app_keeps_working_on_any_host(web, place):
     assert web.get("/v1/morning", headers=head).status_code == 200
     assert web.post("/v1/events", json=vote(), headers=head).json()["accepted"] == ["event-0001"]       # no Origin, no CSRF
     sign_in(web)
-    assert web.get("/v1/morning", headers={"authorization": "Bearer nonsense"}).status_code == 401      # a bad key is not excused by a cookie
+    for bad in ("Bearer nonsense", "Basic eDp5", ""):       # any Authorization header: the cookie does not excuse it
+        assert web.get("/v1/morning", headers={"authorization": bad}).status_code == 401, bad
     assert web.get("/v1/morning").json()["items"][0]["vote"] == "love"                                  # the same list, the same vote
 
 
@@ -299,3 +325,12 @@ def test_safety_headers(web):
     etag = web.get("/v1/morning").headers["etag"]
     assert web.get("/v1/morning", headers={"if-none-match": etag}).status_code == 304
     assert "unsafe-inline" in web.get("/open").headers["content-security-policy"]      # the phone's sign-in page keeps its own
+
+
+def test_history_from_the_browser(web, place):
+    csrf = sign_in(web)
+    r = web.post("/v1/history", json={"seen": [{"morning": dt.datetime.now(paths.TZ).date().isoformat(), "piece": "piece-0",
+                                                "position": 0, "at": "2026-12-28T08:11:50+03:00", "zone": "Europe/Istanbul"}]},
+                 headers={**HERE, "x-csrf-token": csrf})
+    assert r.status_code == 200 and not r.json()["rejected"], r.text
+    assert [r["device"] for r in place.execute("select device from seen")] == ["web"]

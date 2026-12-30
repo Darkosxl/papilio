@@ -26,16 +26,16 @@ def _web(request):
     return web
 
 
-def _page(title, body, status=200, headers=None):
+def _page(title, body, status=200):
     return HTMLResponse(
         f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         f'<meta name="robots" content="noindex"><title>{html.escape(title)}</title>'
         f'<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/web/app.css">'
-        f'<main class="door"><h1>Papilio</h1>{body}</main>', status, headers)
+        f'<main class="door"><h1>Papilio</h1>{body}</main>', status)
 
 
-def _say(text, status=200, headers=None, again=True):
-    return _page("Papilio", f"<p>{html.escape(text)}</p>" + ('<p><a href="/login">Back to sign in</a></p>' if again else ""), status, headers)
+def _say(text, status=200):
+    return _page("Papilio", f'<p>{html.escape(text)}</p><p><a href="/login">Back to sign in</a></p>', status)
 
 
 async def _form(request):
@@ -56,13 +56,8 @@ async def _session(request, web):
     return await run_in_threadpool(_with_db, web.session, request)
 
 
-def _guard(web, request, throttle):
-    """A form post of ours, and not one too many: a page to show instead, or None."""
-    if not web.same_origin(request):
-        return _say("That did not come from this site.", 403)
-    wait = throttle.hit(request.client.host if request.client else "")
-    if wait:
-        return _say(f"Too many tries. Try again in {max(1, round(wait / 60))} minutes.", 429, {"retry-after": str(wait)}, again=False)
+def _foreign():
+    return _say("That did not come from this site.", 403)
 
 
 # ---- sign-in
@@ -77,9 +72,9 @@ async def login(request):
 
 async def login_post(request):
     web = _web(request)
-    if stop := _guard(web, request, web.asking):
-        return stop
-    web.ask_for_link((await _form(request)).get("email", ""))
+    if not web.same_origin(request):
+        return _foreign()
+    web.ask_for_link((await _form(request)).get("email", ""), request.client.host if request.client else "")
     return _say(f"If that is the owner's address, a sign-in link is on its way. It works once, for {web.link_ttl // 60} minutes.")
 
 
@@ -95,8 +90,8 @@ async def confirm(request):
 
 async def confirm_post(request):
     web = _web(request)
-    if stop := _guard(web, request, web.confirming):
-        return stop
+    if not web.same_origin(request):      # no limit here: the token cannot be guessed, and a limit would let others keep him out
+        return _foreign()
     token = (await _form(request)).get("t", "")
     sid = None
     if webauth.TOKEN.fullmatch(token):
@@ -112,7 +107,7 @@ def _leave(everywhere):
     async def post(request):
         web = _web(request)
         if not web.same_origin(request):
-            return _say("That did not come from this site.", 403)
+            return _foreign()
         session = await _session(request, web)
         if session:
             sent = request.headers.get("x-csrf-token") or (await _form(request)).get("csrf")

@@ -27,6 +27,10 @@ class ConfigError(Exception):
     pass
 
 
+class TooMany(Exception):
+    pass
+
+
 def digest(s):
     return hashlib.sha256(s.encode()).hexdigest()
 
@@ -90,8 +94,7 @@ class Web:
 
     def __post_init__(self):
         self.cookie = ("__Host-" if self.secure else "") + COOKIE
-        self.asking = Throttle(self.login_max_ip, self.login_max_all, self.login_window)
-        self.confirming = Throttle(max(10, self.login_max_ip), max(50, self.login_max_all), self.login_window)
+        self.sending = Throttle(self.login_max_ip, self.login_max_all, self.login_window)       # mails, not requests
 
     # ---- who is asking
     def our_host(self, request):
@@ -120,23 +123,30 @@ class Web:
         return bool(sent) and hmac.compare_digest(sent.encode("utf-8", "replace"), session["csrf"].encode())
 
     # ---- the link
-    def ask_for_link(self, email):
+    def ask_for_link(self, email, peer):
         """Does everything in a thread of its own, the owner's address or not, so that the answer to the
         browser is the same and takes the same time."""
-        t = threading.Thread(target=self._link, args=(email.strip().lower()[:254],), daemon=True)
+        t = threading.Thread(target=self._link, args=(email.strip().lower()[:254], peer), daemon=True)
         _threads[:] = [x for x in _threads if x.is_alive()] + [t]
         t.start()
 
-    def _link(self, email):
+    def _link(self, email, peer):
+        """Only the owner's address does anything, so strangers cannot use up a limit that would keep him out.
+        While a link is unused and young, asking again sends nothing and leaves it good: nobody can cancel it."""
         if not hmac.compare_digest(email.encode("utf-8", "replace"), self.owner.encode()):
             return
         token, now = secrets.token_urlsafe(32), time.time()
         try:
             with contextlib.closing(store.connect()) as db:
-                with db:    # one live link at a time
-                    db.execute("delete from web_login_token where used is null or expires<?", (now,))
-                    db.execute("insert into web_login_token values(?,?,?,null)", (digest(token), now, now + self.link_ttl))
+                with db:
+                    db.execute("delete from web_login_token where used is not null or expires<=?", (now,))
+                    fresh = db.execute("insert into web_login_token select ?,?,?,null where not exists(select 1 from web_login_token)",
+                                       (digest(token), now, now + self.link_ttl)).rowcount
+                if not fresh:
+                    return
                 try:
+                    if self.sending.hit(peer):
+                        raise TooMany()
                     self.send(token)
                 except Exception:
                     with db:
@@ -201,6 +211,8 @@ def load(env, port):
     origin = (env.get("PAPILIO_WEB_ORIGIN") or "").strip().lower().rstrip("/")
     dev = env.get("PAPILIO_WEB_DEV") == "1"
     if not origin and not dev:
+        if env.get("PAPILIO_OWNER_EMAIL") or env.get("PAPILIO_SMTP_HOST"):
+            print("web sign-in is off: PAPILIO_WEB_ORIGIN is not set", file=sys.stderr)
         return None
     if origin:
         p = urllib.parse.urlsplit(origin)
