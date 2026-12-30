@@ -16,7 +16,7 @@ FILES = {        # folder on disk, and the names it may give out
     "fonts": (REPO / "mobile/assets/fonts", ("Jost.ttf", "Literata.ttf", "Literata-Italic.ttf")),
 }
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "
-       "connect-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+       "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 
 
 def _web(request):
@@ -185,15 +185,15 @@ class Headers:
         host = dict(scope.get("headers") or ()).get(b"host", b"").decode("latin-1").lower()
         if scope["type"] != "http" or host not in self.web.hosts or scope["path"] == "/open":     # /open sets its own
             return await self.app(scope, receive, send)
-        pdf = scope["path"].startswith("/v1/pieces/") and scope["path"].endswith("/pdf")     # shown in a frame of our own page
+        pdf = scope["path"].startswith("/v1/pieces/") and scope["path"].endswith("/pdf")     # opened as a tab of its own, in the browser's viewer
 
         async def out(message):
             if message["type"] == "http.response.start":
                 head = [(k, v) for k, v in message.get("headers", [])]
                 have = {k.lower(): v for k, v in head}
                 add = {b"x-content-type-options": "nosniff", b"referrer-policy": "same-origin",
-                       b"x-frame-options": "SAMEORIGIN" if pdf else "DENY",
-                       b"content-security-policy": "frame-ancestors 'self'" if pdf else CSP}
+                       b"x-frame-options": "DENY",
+                       b"content-security-policy": "frame-ancestors 'none'" if pdf else CSP}   # a stricter one breaks the viewer
                 head = [(k, v) for k, v in head if k.lower() not in add]
                 head += [(k, v.encode()) for k, v in add.items()]
                 if scope["path"].startswith(("/v1/", "/login", "/logout")) and b"max-age" not in have.get(b"cache-control", b""):
