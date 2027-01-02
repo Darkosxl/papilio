@@ -59,6 +59,9 @@ class _LessonScreenState extends State<LessonScreen> {
   /// He is at the end, so what comes is kept in sight.
   bool _atEnd = true;
 
+  /// The lesson's file is being fetched; the last time it could not be.
+  bool _saving = false, _unsaved = false;
+
   Teaching get _t => widget.lesson;
 
   @override
@@ -96,6 +99,40 @@ class _LessonScreenState extends State<LessonScreen> {
     if (!await _t.write(words) && mounted && _words.text.isEmpty) _words.text = words;
   }
 
+  /// The lesson as a file, into the phone's sheet: he says where it goes.
+  Future<void> _save(BuildContext at) async {
+    if (_saving) return;
+    final box = at.findRenderObject();
+    final from = box is RenderBox && box.hasSize ? box.localToGlobal(Offset.zero) & box.size : null;
+    setState(() => _saving = true);
+    final file = await _t.log();
+    if (file != null) await widget.library.phone.hand(file, from: from);
+    if (mounted) {
+      setState(() {
+        _saving = false;
+        _unsaved = file == null;
+      });
+    }
+  }
+
+  Widget _saveWord() {
+    final word = _unsaved ? notSaved : saveAsMarkdown;
+    return Builder(
+      builder: (at) => Tap(
+        onTap: _saving ? null : () => unawaited(_save(at)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Align(
+            alignment: Alignment.centerRight,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(word.toUpperCase(), semanticsLabel: word, textAlign: TextAlign.right, style: _saving ? kicker.copyWith(color: ink3) : kicker),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = _t, lesson = t.lesson, keys = MediaQuery.viewInsetsOf(context).bottom;
@@ -112,7 +149,11 @@ class _LessonScreenState extends State<LessonScreen> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.fromLTRB(26, top(context, 14), 26, 44 + keys + MediaQuery.paddingOf(context).bottom),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const BackWord(learnTitle),
+            Row(children: [
+              const BackWord(learnTitle),
+              const SizedBox(width: 20),
+              if (t.items.isNotEmpty && t.turn != Turn.unsent) Expanded(child: Align(alignment: Alignment.centerRight, child: _saveWord())) else const Spacer(),
+            ]),
             const SizedBox(height: 22),
             Text(kick.toUpperCase(), semanticsLabel: kick, style: kicker),
             const SizedBox(height: 6),

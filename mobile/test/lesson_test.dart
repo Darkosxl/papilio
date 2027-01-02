@@ -434,4 +434,43 @@ void main() {
     expect(t.takeException(), isNull);
     await picture(t, 'lesson-quiz-320-large');
   });
+
+  testWidgets('a lesson is saved as Markdown: the server\'s file, under the lesson\'s name, into the phone\'s sheet', (t) async {
+    final s = Stage();
+    s.school.script = [
+      {'item': opening},
+      {'item': forceLaw},
+    ];
+    await s.show(t);
+    await begin(t, 'How do tides work?');
+    final phone = s.library.phone as TestPhone;
+    await t.tap(find.text('SAVE AS MARKDOWN'));
+    await flow(t);
+    expect(phone.handed, hasLength(1));
+    expect(phone.handed.single.name, 'How do tides work.md');
+    expect(phone.handed.single.text, startsWith('# How do tides work?\n\n'));
+    expect(phone.handed.single.text, contains('> **You:** How do tides work?'));
+    // no connection: nothing is given, and the word says so until it works
+    s.school.up = false;
+    await t.tap(find.text('SAVE AS MARKDOWN'));
+    await flow(t);
+    expect(phone.handed, hasLength(1));
+    expect(find.text('NOT SAVED. TRY AGAIN'), findsOneWidget);
+    s.school.up = true;
+    await t.tap(find.text('NOT SAVED. TRY AGAIN'));
+    await flow(t);
+    expect(phone.handed, hasLength(2));
+    expect(find.text('SAVE AS MARKDOWN'), findsOneWidget);
+    expect(s.disk.names('out'), ['How do tides work.md'], reason: 'one file, not one for every time');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a lesson the server does not have yet cannot be saved', (t) async {
+    final s = Stage();
+    await s.show(t);
+    s.school.up = false;
+    await begin(t, 'How do tides work?');
+    expect(find.byType(LessonScreen), findsOneWidget);
+    expect(find.text('SAVE AS MARKDOWN'), findsNothing);
+  });
 }

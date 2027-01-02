@@ -69,3 +69,4 @@ String? fitted(String? line, List<int> cuts, bool Function(String) fits) {
 
 String authorLine(List<String> names) =>
     names.take(6).join(', ') + (names.length > 6 ? ' and ${names.length - 6} more' : '');
+const saveAsMarkdown = 'Save as Markdown', notSaved = 'Not saved. Try again';
