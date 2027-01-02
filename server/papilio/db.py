@@ -58,8 +58,8 @@ def connect():
 
 def prepare(db):
     db.execute("pragma journal_mode=wal")
-    from . import keep, webauth, weed
-    db.executescript(SCHEMA + history.SCHEMA + VERDICTS + keep.SCHEMA + weed.SCHEMA + webauth.SCHEMA)
+    from . import keep, learn, webauth, weed
+    db.executescript(SCHEMA + history.SCHEMA + VERDICTS + keep.SCHEMA + weed.SCHEMA + learn.SCHEMA + webauth.SCHEMA)
     have = {r["name"] for r in db.execute("pragma table_info(piece)")}
     if "spare" not in {r["name"] for r in db.execute("pragma table_info(offer)")}:
         db.execute("alter table offer add column spare integer not null default 0")
