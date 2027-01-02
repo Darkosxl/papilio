@@ -200,6 +200,45 @@ Before the stream starts errors are plain, as everywhere: 400 `bad_request` (que
 
 Nothing about this appears anywhere else in the API: no hint, no count, no suggestion.
 
+## Learn
+
+A teacher for any topic, or for one article. It first asks to find out what the reader knows, then shows a plan and waits for a yes, then teaches one step at a time with a quiz after each. The server keeps every lesson; each device shows the same one.
+
+`GET /learn` -> `{"ready": true, "note": null, "lessons": [ Lesson, ... ]}`, newest first. `ready` false: no lesson can go on now (the key is not set yet); `note` says so in plain words, show it as it is. Ask again every ten seconds or so while the page is open.
+
+`Lesson` = `{"id": "...", "title": "...", "piece": "arxiv-... or null", "piece_title": null, "made": "...Z", "at": "...Z", "state": "reader"}`. `at`: last movement. `state`: `teacher` (it is writing now), `card` (the last item is a card that waits for an answer), `reader` (the reader may write), `stopped` (it broke off; offer to go on).
+
+`GET /learn/{id}` -> a Lesson plus `"items": [ Item, ... ]`. Every item has `n`, counted from 0, and `kind`:
+
+| `kind` | fields |
+| --- | --- |
+| `reader` | `text`: what the reader wrote, plain |
+| `teacher` | `blocks`: [Block, ...] as in a piece; drawn maps are `fig` blocks |
+| `quiz` | `question`, `details`: [Block, ...]; `options`: [ {`value`, `label`: Inline, `description`: Inline} ]; `multi`; `answer?` |
+| `question` | the same, but nothing is right or wrong; `options` may be empty: then only words |
+| `picture` | `image`: {`src`, `w`, `h`, `alt`} |
+| `checked` | `question`: what the teacher looked up, plain; `sources`: [ {`title`, `url`} ] |
+
+`answer` is null while the card is open, then `{"picked": ["b"], "note": "..." or null}`, and for a quiz also `"right": true, "correct": ["a"], "explanation": [Block, ...]`. Before the answer nothing tells which option is right. Skip a `kind` you do not know.
+
+Every move is a `POST` whose answer streams as in Ask, one JSON object per line:
+
+- `POST /learn` `{"id": "<uuid>", "topic": "How do tides work?", "piece": null}` starts a lesson. With `piece` the teacher has that article before it and `topic` may be empty. The same `id` again starts nothing new: it follows the lesson.
+- `POST /learn/{id}` `{"after": 7, ...}` goes on. `after` is how many items this device has; when the lesson moved on elsewhere: 409 `moved`, load it again. Besides `after`, one of: `"text": "..."` (state `reader`; at most 4,000 characters); `"picked": ["b"], "note": "..."` (state `card`; `note` may be null; a quiz with nothing picked means "I don't know"; a `question` needs one of the two); `"again": true` (state `stopped`).
+- `GET /learn/{id}/live` follows what is being written now, from the beginning of this move; at once `done` when nothing is.
+
+| line | |
+| --- | --- |
+| `{"text": "..."}` | the next bit of what the teacher writes now, Markdown with formulas between `$` signs; for showing while it comes |
+| `{"item": Item}` | an item is finished. Replaces the one with the same `n` (a card just answered), else it is new. A `teacher` item takes the place of the text that streamed |
+| `{"doing": "..."}` | what it does in between, plain words to show until the next line |
+| `{"done": true, "lesson": Lesson with items}` | the end of this move, all of it once more |
+| `{"error": {"code": "no_model", "message": "..."}}` | it broke off. Load the lesson again: finished items are kept, its state is `stopped` |
+
+If the app goes away the server finishes the move and keeps it. Plain errors before the stream: 400 `bad_request`, 404, 409 `moved`, 410 `gone` (the article's text is not kept), 429 `enough` (the day's limit), 503 `no_key` (show `message`).
+
+`GET /learn/{id}/log` -> the whole lesson as one Markdown file.
+
 ## Garden
 
 `GET /garden` (ETag as above)
