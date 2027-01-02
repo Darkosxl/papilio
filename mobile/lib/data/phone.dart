@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io' show File;
+import 'dart:ui' show Rect;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:share_plus/share_plus.dart';
 
-/// What the app asks the phone about time. Tests put their own in its place.
+/// What the app asks of the phone. Tests put their own in its place.
 abstract class Phone {
   /// The time of day, for writing down when something was.
   DateTime now();
@@ -22,6 +25,10 @@ abstract class Phone {
 
   /// Whether what is loaded now costs him nothing.
   Future<bool> onWifi();
+
+  /// Gives a file to the phone's own sheet, where he says where it goes
+  /// (Files, AirDrop, Mail). [from] is the place on the screen he asked at.
+  Future<void> hand(File file, {Rect? from});
 }
 
 class ThisPhone implements Phone {
@@ -52,6 +59,13 @@ class ThisPhone implements Phone {
     } catch (_) {
       return false;
     }
+  }
+
+  @override
+  Future<void> hand(File file, {Rect? from}) async {
+    try {
+      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], sharePositionOrigin: from));
+    } catch (_) {} // no sheet to give it to
   }
 }
 

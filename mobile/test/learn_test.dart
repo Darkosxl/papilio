@@ -376,4 +376,13 @@ void main() {
     expect(l.learning.lessons, isEmpty);
     expect(File('${dir.path}/${Teaching.fileOf(t.id)}').existsSync(), isFalse);
   });
+
+  test('a title as the name of a file', () {
+    expect(fileName('How do tides work?'), 'How do tides work');
+    expect(fileName('  TCP/IP: what "slow start" is  '), 'TCP IP what slow start is');
+    expect(fileName('Gelgit nasıl oluşur?'), 'Gelgit nasıl oluşur');
+    expect(fileName('...'), 'lesson');
+    expect(fileName(''), 'lesson');
+    expect(fileName('a' * 200).length, 60);
+  });
 }

@@ -150,6 +150,10 @@ class School {
       final l = lesson(parts[2]);
       if (l == null) return _json({'error': {'code': 'not_found'}}, 404);
       if (parts.length == 3) return _json(l);
+      if (parts.last == 'log') {
+        final said = [for (final i in l['items'] as List) if ((i as Json)['kind'] == 'reader') '> **You:** ${i['text']}'];
+        return http.StreamedResponse(Stream.value(utf8.encode(['# ${l['title']}', '2027-01-02', ...said].join('\n\n'))), 200, headers: {'content-type': 'text/markdown; charset=utf-8'});
+      }
       final m = _running[l['id']];
       return _lines(m?.lines() ?? Stream.value({'done': true, if (liveWithLesson) 'lesson': l}));
     }

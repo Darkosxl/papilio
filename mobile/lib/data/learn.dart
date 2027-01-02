@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show FileSystemException;
+import 'dart:io' show File, FileSystemException;
 
 import 'package:flutter/foundation.dart';
 import 'package:papilio/data/api.dart';
@@ -160,6 +160,13 @@ class Card extends Item {
   final Reply? answer;
 }
 
+/// A title as the name of a file: nothing a file system minds, and not long.
+String fileName(String title) {
+  final plain = title.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  final short = String.fromCharCodes(plain.runes.take(60)).replaceAll(RegExp(r'^[. ]+|[. ]+$'), '');
+  return short.isEmpty ? 'lesson' : short;
+}
+
 /// One lesson and what is being written in it now. The screen reads it and
 /// listens; a move goes on when the screen is left.
 class Teaching extends ChangeNotifier {
@@ -261,6 +268,27 @@ class Teaching extends ChangeNotifier {
     if (!await _fetch(api) || _disposed || call != _call) return false;
     if (Lesson(_json).turn == Turn.teacher) unawaited(_follow(call, first: false));
     return true;
+  }
+
+  /// The whole lesson as one Markdown file, written by the server just now.
+  /// Null when it could not be had. Only the newest one is kept.
+  Future<File?> log() async {
+    final api = _api();
+    if (api == null || turn == Turn.unsent) return null;
+    try {
+      final bytes = await api.bytes('/v1/learn/${Uri.encodeComponent(id)}/log');
+      for (final old in _disk.names('out')) {
+        _disk.delete('out/$old');
+      }
+      final name = 'out/${fileName(lesson.title)}.md';
+      _disk.writeBytes(name, bytes);
+      return _disk.file(name);
+    } on ApiError catch (e) {
+      if (e.status == 401) _refused(api);
+      return null;
+    } catch (_) {
+      return null; // no connection, or no room on the phone
+    }
   }
 
   /// The app was away and its connections may be dead without a word.

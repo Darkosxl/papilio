@@ -83,5 +83,12 @@ void main() {
     }
     expect(await l.learning.refresh(), isTrue);
     expect(l.learning.lessons.first.id, t.id);
+    // the whole lesson as the file he can save
+    final file = await t.log();
+    expect(file, isNotNull, reason: 'the Markdown file did not come');
+    final text = file!.readAsStringSync();
+    print('the file: ${file.uri.pathSegments.last}, ${text.length} characters');
+    expect(text, startsWith('# '));
+    expect(text, contains('> **You:** '));
   }, skip: !live, timeout: const Timeout(Duration(minutes: 10)));
 }

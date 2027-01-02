@@ -67,6 +67,11 @@ class TestPhone implements Phone {
   bool wifi = true;
   @override
   Future<bool> onWifi() async => wifi;
+
+  /// What was given to the phone's sheet: the file's name and what is in it.
+  final handed = <({String name, String text})>[];
+  @override
+  Future<void> hand(File file, {Rect? from}) async => handed.add((name: file.uri.pathSegments.last, text: file.readAsStringSync()));
 }
 
 /// A phone that lives in the time of a widget test: pump moves it on.
