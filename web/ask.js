@@ -8,7 +8,7 @@ import { notFromArticle, articleSilent, stoppedEarly, askAgain } from './words.j
 const TEX = /\$\$(.+?)\$\$|(?<![\\$\w])\$(?=[^\s$])([^$\n]{1,200}?)(?<=[^\s\\])\$(?![\w$])/gs;
 
 // text as it comes: paragraphs at empty lines, formulas between $ signs, no other markup
-function streamed(text) {
+export function streamed(text) {
   return text.trim().split(/\n\s*\n/).map(p => {
     const s = p.replace(/\*\*|`/g, '').replace(/\s+/g, ' '), el = h('p');
     let at = 0;

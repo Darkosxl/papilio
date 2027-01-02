@@ -1,20 +1,22 @@
-// Three places: the morning, one piece, the garden.
+// The places: the morning, one piece, the garden, the lessons, one lesson.
 import { signedIn } from './api.js';
 import { flush } from './sync.js';
 import { morningView } from './morning.js';
 import { readerView } from './reader.js';
 import { gardenView } from './garden.js';
+import { learnView, lessonView } from './learn.js';
 
 const root = document.getElementById('view');
-const app = { opening: null };
+const app = { opening: null, go };
 const scrolls = new Map();
 let view = null, path = null;
 
 function route() {
   view?.leave();
   path = location.pathname;
-  const piece = path.match(/^\/piece\/([^/]+)$/);
-  view = piece ? readerView(app, decodeURIComponent(piece[1])) : path === '/garden' ? gardenView(app) : morningView(app);
+  const piece = path.match(/^\/piece\/([^/]+)$/), lesson = path.match(/^\/learn\/([^/]+)$/);
+  view = piece ? readerView(app, decodeURIComponent(piece[1])) : lesson ? lessonView(app, decodeURIComponent(lesson[1]))
+    : path === '/learn' ? learnView(app) : path === '/garden' ? gardenView(app) : morningView(app);
   root.replaceChildren(view.el);
   const back = piece ? 0 : scrolls.get(path) || 0;
   scrollTo(0, 0);
@@ -41,7 +43,7 @@ document.addEventListener('keydown', e => {
   const typing = e.target.matches?.('input, textarea, [contenteditable]');
   if (e.key === 'Escape') {
     if (view.closeAsk?.()) return;
-    if (path !== '/') history.state?.inside ? history.back() : go('/');
+    if (path !== '/' && !typing) history.state?.inside ? history.back() : go('/');
     return;
   }
   if (typing) return;

@@ -31,7 +31,7 @@ button { font: inherit; color: inherit; }
 .pill { font: 500 15px var(--sans); color: var(--ground); background: var(--ink); border: 0; border-radius: 999px; padding: 9px 20px; cursor: pointer; }
 .kicker { font: 13px/1.4 var(--sans); letter-spacing: .1em; color: var(--ink2); margin: 0 0 6px; }
 h1 { font-weight: 500; font-size: 27px; line-height: 1.17; letter-spacing: -.012em; margin: 0; text-wrap: balance; }
-.top { display: flex; justify-content: flex-end; font: 15px var(--sans); min-height: 28px; }
+.top { display: flex; justify-content: flex-end; gap: 22px; font: 15px var(--sans); min-height: 28px; }
 .top a, .bar a { text-decoration: none; }
 .head { margin: 22px 0 16px; }
 .head h1 { font: 500 34px/1.1 var(--sans); letter-spacing: 0; }
@@ -144,6 +144,40 @@ button.passage { cursor: pointer; }
 .subject { padding: 0; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--rule); }
 .subject.less { text-decoration: line-through; color: var(--ink3); }
 .hint { font: 13px/1.5 var(--sans); color: var(--ink3); }
+
+/* lessons */
+.write textarea, .card textarea { display: block; width: 100%; resize: vertical; font: 16px/1.4 var(--serif); color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 8px; padding: 9px 11px; margin-bottom: 10px; }
+.pill:disabled { opacity: .4; cursor: default; }
+.lessons { margin-top: 34px; }
+.lesson { display: block; text-decoration: none; padding: 12px 0; border-top: 1px solid var(--rule); }
+.lesson strong { display: block; font-weight: 500; font-size: 16.5px; line-height: 1.3; }
+.lesson-page .kicker a { text-decoration: none; }
+.items { margin-top: 30px; }
+.items .article, .now .article { margin-top: 0; }
+.mine { font: 16px/1.45 var(--sans); white-space: pre-wrap; overflow-wrap: break-word; border-left: 2px solid var(--ink); padding-left: 14px; margin: 24px 0; }
+.checked { font: 14px/1.5 var(--sans); color: var(--ink2); margin: 0 0 18px; overflow-wrap: anywhere; }
+.checked summary { font-weight: 400; }
+.checked ul { padding-left: 1.2em; margin: 0; }
+.card { border: 1px solid var(--ink3); border-radius: 12px; padding: 16px 18px; margin: 24px 0; }
+.card.answered { border-color: var(--rule); }
+.card p { margin: 0 0 8px; }
+.asked { font-size: 17.5px; line-height: 1.45; font-weight: 500; }
+.small, .card small { font: 14px/1.45 var(--sans); color: var(--ink2); }
+.card small { display: block; }
+.options { list-style: none; margin: 12px 0; padding: 0; }
+.options label, .options li { display: flex; gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--rule); line-height: 1.4; }
+.options label { cursor: pointer; }
+.options span:not(.sign):not(.sr) { min-width: 0; overflow-wrap: break-word; }
+.options input { accent-color: var(--ink); flex: none; }
+.options .sign { width: 1em; flex: none; font-family: var(--sans); }
+.answered .options li { color: var(--ink2); }
+.answered .options .picked, .answered .options .good { color: var(--ink); }
+.answered .options .good { font-weight: 600; }
+.card .mine { margin: 12px 0; }
+.card .doing { display: flex; gap: 22px; align-items: center; }
+.why { border-top: 1px solid var(--rule); padding-top: 12px; }
+.card .verdict { font: 500 16px var(--sans); }
+.foot { margin-top: 26px; }
 
 @media (max-width: 1100px) { .top-votes { display: none; } }
 @media (max-width: 800px) {

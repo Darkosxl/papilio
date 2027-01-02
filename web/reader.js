@@ -2,6 +2,7 @@ import { h, external, flower } from './dom.js';
 import { get } from './api.js';
 import { inline, body } from './blocks.js';
 import { AskPanel } from './ask.js';
+import { newLesson } from './learn.js';
 import { Visit, event, pending, flush, unsent } from './sync.js';
 import { authorLine, pieceDate } from './words.js';
 
@@ -61,7 +62,8 @@ export function readerView(app, id) {
       external(p.url, { onclick: () => { visit.original(); flush(); } }, 'Source ↗'),
       p.pdf ? pdfLink('PDF ↗') : null,
       h('span', { class: 'votes top-votes' }),
-      readable ? h('button', { class: 'word', onclick: () => toggleAsk(), title: 'Ask (a)' }, 'Ask') : null);
+      readable ? h('button', { class: 'word', onclick: () => toggleAsk(), title: 'Ask (a)' }, 'Ask') : null,
+      p.text === 'full' || p.text === 'pdf' ? h('button', { class: 'word', onclick: () => newLesson(app, '', id), title: 'A lesson from this article' }, 'Learn this') : null);
     article = h('div', { class: 'article' },
       readable && p.abstract_t?.length ? h('section', { class: 'abstract' }, h('h2', {}, 'Abstract'), h('p', {}, inline(p.abstract_t))) : null,
       readable ? body(p.body) : null);

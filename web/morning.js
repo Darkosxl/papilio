@@ -94,7 +94,7 @@ export function morningView(app) {
     const m = data;
     const late = m.ready ? null : m.note?.trim() || notReadyLine(m.ready_at);
     el.replaceChildren(...[
-      h('nav', { class: 'top' }, h('a', { href: '/garden', 'data-nav': true }, 'Garden →')),
+      h('nav', { class: 'top' }, h('a', { href: '/learn', 'data-nav': true }, 'Learn'), h('a', { href: '/garden', 'data-nav': true }, 'Garden →')),
       h('header', { class: 'head' },
         m.date ? [h('p', { class: 'kicker' }, weekday(m.date).toUpperCase()), h('h1', {}, dayAndMonth(m.date)),
           h('p', { class: 'count' }, countLine(m.came ?? m.items.length, m.came_far ?? m.items.filter(p => p.far).length)),
