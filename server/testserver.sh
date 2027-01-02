@@ -31,6 +31,7 @@ today = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date().isoformat()
 for t, c in (("morning", "date"), ("shown", "date"), ("offer", "morning"), ("spare", "date")):
     b.execute(f"delete from {t} where {c}!=?", (last,))
     b.execute(f"update {t} set {c}=?", (today,))       # so that the app finds this morning ready
+b.execute("update stand set since=? where since=?", (today, last))       # what came that night came "last night"
 b.execute("delete from piece where id not in (select piece from laid)")
 b.commit()
 b.execute("vacuum")
