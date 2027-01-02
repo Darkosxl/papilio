@@ -141,12 +141,12 @@ def test_the_helper_streams_over_its_socket(monkeypatch, tmp_path):
 import json, socket, sys
 s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[-1]); f = s.makefile("rwb")
 body = json.loads(f.readline())
+assert not any("4" in q for q in body["provider"]["quantizations"]) and body["provider"]["order"]
 f.write(json.dumps({"choices": [{"delta": {"content": body["messages"][0]["content"]}}]}).encode() + b"\\n\\n"); f.flush()
 """)
     vault.chmod(0o700)
     monkeypatch.delenv(router.NAME, raising=False)
     monkeypatch.setenv("PAPILIO_VAULT", str(vault))
-    monkeypatch.setattr(router, "precision", lambda: ["fp8"])
     out = list(router.call([{"role": "user", "content": "echo"}]))
     assert out[0] == "echo" and out[1]["message"]["content"] == "echo"
 

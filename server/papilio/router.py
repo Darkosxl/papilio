@@ -9,7 +9,9 @@ import httpx
 URL, NAME = os.environ.get("PAPILIO_LEARN_URL", "https://openrouter.ai/api/v1"), "OPENROUTER_API_KEY"
 MODEL = os.environ.get("PAPILIO_LEARN", "moonshotai/kimi-k3.2-flash")
 LONGEST = 240       # seconds for one call
-_there, _bits = (0, False), (0, None)
+# Reliable hosts first, the fastest of them before the others; any other may step in, but never one that says it runs 4 or 6 bits.
+HOSTS = {"order": ["moonshotai", "fireworks", "digitalocean"], "quantizations": ["fp8", "mxfp8", "int8", "fp16", "bf16", "fp32", "unknown"]}
+_there = 0, False
 
 
 class Trouble(Exception):
@@ -34,23 +36,10 @@ def ready():
     return _there[1]
 
 
-def precision():
-    """FP8 as soon as a host says it has it. Until one does: hosts that do not say, and never one known to run fewer bits."""
-    global _bits
-    if time.monotonic() > _bits[0] or not _bits[1]:
-        try:
-            hosts = httpx.get(f"{URL}/models/{MODEL}/endpoints", timeout=10).json()["data"]["endpoints"]
-            said = {h.get("quantization") for h in hosts}
-            _bits = time.monotonic() + 3600, ["fp8"] if said & {"fp8", "mxfp8"} else ["fp8", "unknown"]
-        except (httpx.HTTPError, KeyError, ValueError):
-            return ["fp8", "unknown"]
-    return _bits[1]
-
-
 def call(messages, tools=None, effort="medium", longest=12_000):
     """Yields bits of text, last {"message", "sources", "tokens"}: the message as it must be given back later."""
     body = {"model": MODEL, "messages": messages, "stream": True, "stream_options": {"include_usage": True}, "max_tokens": longest,
-            "reasoning": {"effort": effort}, "provider": {"quantizations": precision(), "sort": "throughput"}, **({"tools": tools} if tools else {})}
+            "reasoning": {"effort": effort}, "provider": HOSTS, **({"tools": tools} if tools else {})}
     text, thought, calls, sources, tokens = "", "", {}, {}, 0
     for e in _events(body):
         if e.get("error"):

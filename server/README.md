@@ -77,5 +77,5 @@ One line per visit (`what` = `visit`) per article opened in app 1.0, which knows
 | --- | --- |
 | `OPENROUTER_API_KEY` | the key. Without one the page says so and the rest works as before |
 | `PAPILIO_VAULT` | instead: a command that lists key names, and with `run OPENROUTER_API_KEY -- program` runs a program that has the key. The server then never holds it, and a key added later counts within seconds |
-| `PAPILIO_LEARN` | the model (`moonshotai/kimi-k3.2-flash`). Hosts that say FP8 are used as soon as there is one; until then those that do not say, fastest first, never one known to run fewer bits |
+| `PAPILIO_LEARN` | the model (`moonshotai/kimi-k3.2-flash`). Asked from Moonshot, Fireworks and DigitalOcean, in this order; never from a host that says it runs 4 or 6 bits |
 | `PAPILIO_LEARN_TOKENS` | tokens a day (5,000,000) |
