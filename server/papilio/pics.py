@@ -61,6 +61,7 @@ def _browser(d, *more):
 
 def draw(svg):
     """An SVG drawing, photographed by a browser that may load nothing and run nothing."""
+    svg = re.sub(r"(?i)<(?=meta)", "&lt;", svg)     # the page's policy does not stop a refresh, and that could lead to a file of this machine
     return _photo(LOCKED.format(more="") + svg)[0]
 
 

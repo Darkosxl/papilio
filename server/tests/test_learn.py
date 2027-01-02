@@ -170,3 +170,12 @@ def test_markdown_becomes_blocks():
     assert not any("javascript" in str(r.get("href")) for r in got[1]["t"]) and "<b>no</b>" in "".join(r.get("t", "") for r in got[1]["t"])
     assert got[2]["tex"] == "y^2" and got[4]["rows"][0][0]["head"] and got[4]["rows"][1][1]["t"][0]["tex"] == "z"
     assert got[5]["t"][0]["t"] == "Costs $5 and $6. " and got[5]["t"][1]["tex"] == "q"
+
+
+def test_a_drawing_cannot_steer_the_browser(monkeypatch):
+    pages = []
+    monkeypatch.setattr(pics, "_photo", lambda page, *more: pages.append(page) or (PICTURE, None))
+    for tag in ("meta", "META", "mEtA"):
+        pics.draw(f'<svg><foreignObject><{tag} http-equiv="refresh" content="0;url=file:///etc/hostname"></{tag}></foreignObject><text>kept</text></svg>')
+        page = pages[-1].removeprefix(pics.LOCKED.format(more=""))
+        assert "<meta" not in page.lower() and "<text>kept</text>" in page
