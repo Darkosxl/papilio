@@ -4,6 +4,7 @@
 #   ./testserver.sh start   fresh copy (an older one is thrown away), http://127.0.0.1:8796
 #                           (questions in its ask panel are answered for real, on the Claude plan)
 #                           PAPILIO_FROM=<folder>: from a rehearsal of the night instead of the live data
+#                           PAPILIO_VAULT, PAPILIO_LEARN_URL: a key and another address for lessons (README, Learn)
 #   ./testserver.sh pair    a one-time sign-in link for it
 #   ./testserver.sh show    what the test left behind (counts); add --jsonl for all of it
 #   ./testserver.sh stop    ends it and deletes the copy
@@ -41,7 +42,7 @@ num = b.execute("select id from piece where kind='arxiv' order by id limit 1").f
 print(b.execute("select count(*) from shown").fetchone()[0], "pieces of", last, "shown as", today, "| PDF ready:", fulltext.pdf(num).name)
 P
   systemd-run --user --quiet --unit papilio-test --collect -p WorkingDirectory="$PWD" -p MemoryMax=1200M -p RuntimeMaxSec=2d \
-    -E PATH="$PATH" -E PAPILIO_HOME="$PAPILIO_HOME" -E PAPILIO_BASE="$PAPILIO_BASE" -E PAPILIO_PORT=8796 ${PAPILIO_VAULT:+-E PAPILIO_VAULT="$PAPILIO_VAULT"} "$PWD/.venv/bin/python" -m papilio serve
+    -E PATH="$PATH" -E PAPILIO_HOME="$PAPILIO_HOME" -E PAPILIO_BASE="$PAPILIO_BASE" -E PAPILIO_PORT=8796 ${PAPILIO_VAULT:+-E PAPILIO_VAULT="$PAPILIO_VAULT"} ${PAPILIO_LEARN_URL:+-E PAPILIO_LEARN_URL="$PAPILIO_LEARN_URL"} "$PWD/.venv/bin/python" -m papilio serve
   echo "http://127.0.0.1:8796 (ends by itself after two days)" ;;
 pair) .venv/bin/python -m papilio pair ;;
 show) .venv/bin/python -m papilio history ${2:-} ;;
