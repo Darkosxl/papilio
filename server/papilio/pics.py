@@ -1,5 +1,5 @@
 """Pictures: fetched once, made small, stored under the hash of their content."""
-import hashlib, io, subprocess, tempfile
+import hashlib, html, io, json, re, subprocess, tempfile, threading
 from pathlib import Path
 from PIL import Image
 from . import net, paths
@@ -46,25 +46,47 @@ def fetch(url):
     return keep(data)
 
 
+LOCKED = ("<!doctype html><meta charset=utf-8><meta http-equiv=Content-Security-Policy content=\"default-src 'none'; "
+          "style-src 'unsafe-inline'; font-src data:; img-src data:{more}\"><style>body{{margin:12px;background:#fff;font:14px serif}}"
+          "svg{{overflow:visible;max-width:1000px;height:auto}}</style>")
+MERMAID = Path(__file__).parent / "vendor/mermaid.min.js"
+_one = threading.Semaphore(1)       # browser at a time
+
+
+def _browser(d, *more):
+    return subprocess.run(["chromium", "--headless", "--disable-gpu", "--hide-scrollbars", "--no-first-run", f"--user-data-dir={d}/p",
+                           "--force-device-scale-factor=2", "--window-size=1024,1400", "--host-resolver-rules=MAP * ~NOTFOUND",
+                           *more, f"file://{d}/a.html"], capture_output=True, text=True, timeout=60).stdout
+
+
 def draw(svg):
     """An SVG drawing, photographed by a browser that may load nothing and run nothing."""
-    page = ("<!doctype html><meta charset=utf-8><meta http-equiv=Content-Security-Policy content=\"default-src 'none'; "
-            "style-src 'unsafe-inline'; font-src data:; img-src data:\"><style>body{margin:12px;background:#fff;font:14px serif}"
-            "svg{overflow:visible;max-width:1000px;height:auto}</style>" + svg)
-    with tempfile.TemporaryDirectory(dir=paths.HOME) as d:
+    return _photo(LOCKED.format(more="") + svg)[0]
+
+
+def mermaid(source):
+    """(picture, None), or (None, why it does not draw). Only the library's own script may run."""
+    library, code = MERMAID.read_text().replace("</script", "<\\/script"), json.dumps(source).replace("<", "\\u003c")
+    return _photo(LOCKED.format(more="; script-src 'nonce-m'") + f"""<body><script nonce=m>{library}</script><script nonce=m>
+        mermaid.initialize({{startOnLoad: false, securityLevel: 'strict', theme: 'neutral', fontFamily: 'serif', flowchart: {{useMaxWidth: false}}}});
+        mermaid.render('g', {code}).then(r => document.body.innerHTML = r.svg, e => {{
+          document.body.innerHTML = '<pre id=wrong hidden></pre>'; document.getElementById('wrong').textContent = e.message; }});</script>""",
+                  "--virtual-time-budget=8000")
+
+
+def _photo(page, *more):
+    with _one, tempfile.TemporaryDirectory(dir=paths.HOME) as d:
         (Path(d) / "a.html").write_text(page)
         try:
-            subprocess.run(["chromium", "--headless", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-                            f"--user-data-dir={d}/p", "--force-device-scale-factor=2", "--window-size=1024,1400",
-                            "--host-resolver-rules=MAP * ~NOTFOUND", f"--screenshot={d}/a.png", f"file://{d}/a.html"],
-                           capture_output=True, timeout=60)
+            _browser(d, *more, f"--screenshot={d}/a.png")
             im = Image.open(f"{d}/a.png").convert("RGB")
+            box = Image.eval(im.convert("L"), lambda v: 255 if v < 250 else 0).getbbox()
+            if not box or box[2] - box[0] < 80:
+                said = re.search(r'id="wrong"[^>]*>(.*?)</pre>', _browser(d, *more, "--dump-dom"), re.S) if more else None
+                return None, html.unescape(said[1])[:400] if said else "nothing can be seen"
         except (OSError, subprocess.TimeoutExpired):
-            return None
-        box = Image.eval(im.convert("L"), lambda v: 255 if v < 250 else 0).getbbox()
-        if not box or box[2] - box[0] < 80:
-            return None
+            return None, "the drawing program failed"
         im = im.crop((max(0, box[0] - 16), max(0, box[1] - 16), box[2] + 16, box[3] + 16))
         buf = io.BytesIO()
         im.save(buf, "PNG")
-        return keep(buf.getvalue())
+        return keep(buf.getvalue()), None
