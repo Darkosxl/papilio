@@ -19,6 +19,13 @@ export function newLesson(app, topic, piece) {
   app.go(`/learn/${id}`);
 }
 
+// one lesson to an article: a second tap leads back to it
+export async function learnThis(app, piece) {
+  const { lessons } = await get('/v1/learn').catch(() => ({ lessons: [] }));
+  const had = lessons.find(l => l.piece === piece);
+  if (had) app.go(`/learn/${encodeURIComponent(had.id)}`); else newLesson(app, '', piece);
+}
+
 export function learnView(app) {
   const el = h('main', { class: 'page learn' });
   const late = h('p', { class: 'late', role: 'status', hidden: true });
