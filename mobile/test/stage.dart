@@ -15,6 +15,8 @@ import 'package:papilio/data/models.dart';
 import 'package:papilio/data/phone.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import 'school.dart';
+
 class Box implements KeyBox {
   Box([this.value]);
   String? value;
@@ -115,7 +117,11 @@ class Stage {
 
   List<Json> get items => (morning['items'] as List).cast<Json>();
 
-  late final client = MockClient((r) async {
+  /// The lessons have a server of their own.
+  final school = School();
+  late final http.Client client = Both(_rest, school);
+
+  late final _rest = MockClient((r) async {
     if (!up) throw const SocketException('no connection');
     http.Response json(Object j, [int status = 200]) =>
         http.Response(jsonEncode(j), status, headers: {'content-type': 'application/json; charset=utf-8'});
