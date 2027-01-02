@@ -10,6 +10,7 @@
 - Spares (table `spare`): up to 30 more that clear the bar, ready for a swap in the app. At most two pieces of one author, spares included. One not taken may come again.
 - `papilio/ask.py`: answers his questions about the open article. The model gets that article and the questions so far as text: no tools, no files, no other article. Quotes are shown only if they stand in the article word for word. `PAPILIO_ASK`: `claude:opus:low` (the plan of the nightly run) or `openai:<model>` with `PAPILIO_ASK_URL` and `PAPILIO_ASK_KEY`. `PAPILIO_ASK_TOKENS` (1,500,000): most per day; tokens and seconds are in table `ask`.
 - `papilio/quote.py`: the line under a title, one sentence of the author's own. Code offers sentences, Claude names a number, code checks it against the text. Claude's reasons stay in the database (`why`).
+- `papilio/learn.py`, `teach.md`: lessons on any topic or one article, in the manner of [amosblomqvist/learn](https://github.com/amosblomqvist/learn): find the edge, plan, teach node by node with quizzes. `router.py` is its way to OpenRouter, `markdown.py` turns the teacher's text into blocks, `pics.py` draws its pictures in a browser that loads nothing.
 - `papilio/claude.py`: Claude Code gets text and gives JSON. No shell, no files, no keys; web search only for the scout. Cap `PAPILIO_TOKENS` a night (default 1,500,000).
 - `papilio/model.py`: closeness to votes up to 30 votes, then logistic regression on the embeddings, retrained nightly. Votes first; then finished or long read for its length (0.5 of a like; finished in app 1.0, without a time, 0.3), opened (0.2), a glance (0.1), title seen and left (-0.08); all history together at most a quarter of the votes. Weekly honesty check: chosen against visitors, and past mornings replayed with votes alone and with history. Below 20 and 8 votes, or 100 pairs, it says nothing.
 - `papilio/history.py`: every visit, every title seen, what was known when a piece was offered. Never pruned; a daily copy without full texts in `~/.local/share/papilio/backup`, 30 days (on the same disk).
@@ -69,3 +70,12 @@ One line per visit (`what` = `visit`) per article opened in app 1.0, which knows
 | `opened_utc`, `finished_utc` | opened | when first opened, and when he reached the last line, or null |
 | `morning`, `position`, `at`, `zone`, `got` | unopened | the list, place in it, when the title first stood on the screen |
 | `passed_over` | unopened | how often he opened a title below it while it stood on his screen |
+
+## Learn
+
+| | |
+| --- | --- |
+| `OPENROUTER_API_KEY` | the key. Without one the page says so and the rest works as before |
+| `PAPILIO_VAULT` | instead: a command that lists key names, and with `run OPENROUTER_API_KEY -- program` runs a program that has the key. The server then never holds it, and a key added later counts within seconds |
+| `PAPILIO_LEARN` | the model (`moonshotai/kimi-k3.2-flash`). Hosts that say FP8 are used as soon as there is one; until then those that do not say, fastest first, never one known to run fewer bits |
+| `PAPILIO_LEARN_TOKENS` | tokens a day (5,000,000) |

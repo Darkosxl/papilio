@@ -6,7 +6,7 @@ import json, os, shlex, socket, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 import httpx
 
-URL, NAME = "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"
+URL, NAME = os.environ.get("PAPILIO_LEARN_URL", "https://openrouter.ai/api/v1"), "OPENROUTER_API_KEY"
 MODEL = os.environ.get("PAPILIO_LEARN", "moonshotai/kimi-k3.2-flash")
 LONGEST = 240       # seconds for one call
 _there, _bits = (0, False), (0, None)
