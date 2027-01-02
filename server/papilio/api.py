@@ -5,7 +5,7 @@ from starlette.middleware import Middleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
-from . import ask, db as store, fulltext, history, keep, net, pages, paths, quote, tex, webauth
+from . import ask, db as store, fulltext, history, keep, learn, net, pages, paths, quote, router, tex, webauth
 
 BASE = os.environ.get("PAPILIO_BASE", "http://127.0.0.1:8795")
 PORT = int(os.environ.get("PAPILIO_PORT", 8795))
@@ -249,6 +249,9 @@ def viewed(db, request, body):
     return {"accepted": yes, "rejected": no}
 
 
+STREAM = {"cache-control": "no-store", "content-encoding": "identity", "x-accel-buffering": "no"}
+
+
 def asking(db, request, body):
     id_, q, passage, at = (body.get(k) for k in ("id", "question", "passage", "at"))
     q, passage = q.strip() if isinstance(q, str) else "", passage.strip() if isinstance(passage, str) else None
@@ -257,10 +260,9 @@ def asking(db, request, body):
     r = db.execute(SHOWN + "where piece.id=?", (body["piece"] if isinstance(body.get("piece"), str) else "",)).fetchone()
     if not r:
         raise No(404, "not_found", "No such piece.")
-    head = {"cache-control": "no-store", "content-encoding": "identity", "x-accel-buffering": "no"}
     kept = db.execute("select * from ask where id=?", (id_,)).fetchone()
     if kept and kept["answer"]:
-        return Response(ask.out({"done": True, "answer": json.loads(kept["answer"])}), media_type="application/x-ndjson", headers=head)
+        return Response(ask.out({"done": True, "answer": json.loads(kept["answer"])}), media_type="application/x-ndjson", headers=STREAM)
     if r["text"] in ("gone", "none", "link"):
         raise No(410, "gone", "The text is no longer kept here.")
     if id_ not in ask._running:
@@ -270,12 +272,86 @@ def asking(db, request, body):
             raise No(429, "enough", "The next morning is being made. Questions open again in about a quarter of an hour.")
     earlier = [dict(e) for e in db.execute("select question, answer from ask where piece=? and answer is not null order by at, rowid", (r["id"],))]
     run = ask.start(dict(r), id_, q, passage or None, history.utc(at), earlier)
-    return StreamingResponse(run.follow(), media_type="application/x-ndjson", headers=head)
+    return StreamingResponse(run.follow(), media_type="application/x-ndjson", headers=STREAM)
 
 
 def asks(db, request):
     rows = db.execute("select * from ask where piece=? and answer is not null order by at, rowid", (request.path_params["id"],))
     return {"asks": [{"id": a["id"], "at": a["at"], "question": a["question"], "passage": a["passage"], "answer": json.loads(a["answer"])} for a in rows]}
+
+
+# ---- lessons
+def lessons(db, request):
+    ready = router.ready()
+    return {"ready": ready, "note": None if ready else learn.NO_KEY, "lessons": learn.every(db)}
+
+
+def words(body, name, most):
+    v = body.get(name)
+    if v is not None and not isinstance(v, str) or len(v or "") > most:
+        raise No(400, "bad_request", f"{name} is a text of at most {most} characters.")
+    return (v or "").strip() or None
+
+
+def may_learn(db):
+    if not router.ready():
+        raise No(503, "no_key", learn.NO_KEY)
+    if learn.used(db) >= learn.CAP:
+        raise No(429, "enough", "That is all for today. Lessons go on at midnight.")
+
+
+def lesson(db, id_):
+    found = learn.one(db, id_)
+    if not found:
+        raise No(404, "not_found", "No such lesson.")
+    return found
+
+
+def told(db, run, id_):
+    if run:
+        return StreamingResponse(run.follow(), media_type="application/x-ndjson", headers=STREAM)
+    return Response(ask.out({"done": True, "lesson": lesson(db, id_)}), media_type="application/x-ndjson", headers=STREAM)
+
+
+def learn_begin(db, request, body):
+    id_, topic = body.get("id"), words(body, "topic", 2000)
+    if not isinstance(id_, str) or not re.fullmatch(r"[\w-]{8,64}", id_) or not topic and not body.get("piece"):
+        raise No(400, "bad_request", "A lesson needs an id and a topic or a piece.")
+    r = None
+    if body.get("piece") and not learn.one(db, id_):
+        r = db.execute(SHOWN + "where piece.id=?", (str(body["piece"]),)).fetchone()
+        if not r:
+            raise No(404, "not_found", "No such piece.")
+        if r["text"] in ("gone", "none", "link"):
+            raise No(410, "gone", "The text is no longer kept here.")
+    may_learn(db)
+    return told(db, learn.begin(db, id_, topic, dict(r) if r else None), id_)
+
+
+def learn_one(db, request):
+    return lesson(db, request.path_params["id"])
+
+
+def learn_live(db, request):
+    return told(db, learn._running.get(request.path_params["id"]), request.path_params["id"])
+
+
+def learn_log(db, request):
+    id_ = lesson(db, request.path_params["id"])["id"]
+    return Response(learn.log(db, id_), media_type="text/markdown", headers={"cache-control": "no-store", "content-disposition": f'attachment; filename="lesson-{id_}.md"'})
+
+
+def learn_move(db, request, body):
+    id_, picked = lesson(db, request.path_params["id"])["id"], body.get("picked")
+    if not isinstance(body.get("after"), int) or not (picked is None or isinstance(picked, list) and all(isinstance(v, str) for v in picked)):
+        raise No(400, "bad_request", "A move needs after, and picked is a list of texts.")
+    may_learn(db)
+    run = learn.move(db, id_, body["after"], words(body, "text", 4000), picked, words(body, "note", 4000), body.get("again") is True)
+    if run == "moved":
+        raise No(409, "moved", "The lesson went on elsewhere.")
+    if run == "bad":
+        raise No(400, "bad_request", "That does not fit this place in the lesson.")
+    return told(db, run, id_)
 
 
 def garden(db, request):
@@ -338,6 +414,9 @@ def build(web=None):
         Route("/v1/morning", route(morning)), Route("/v1/garden", route(garden)), Route("/v1/events", route(events), methods=["POST"]),
         Route("/v1/history", route(viewed), methods=["POST"]),
         Route("/v1/ask", route(asking), methods=["POST"]), Route("/v1/pieces/{id}/asks", route(asks)),
+        Route("/v1/learn", route(lessons)), Route("/v1/learn", route(learn_begin), methods=["POST"]),
+        Route("/v1/learn/{id}", route(learn_one)), Route("/v1/learn/{id}", route(learn_move), methods=["POST"]),
+        Route("/v1/learn/{id}/live", route(learn_live)), Route("/v1/learn/{id}/log", route(learn_log)),
         Route("/v1/pieces/{id}", route(one)), Route("/v1/pieces/{id}/pdf", route(pdf)), Route("/v1/media/{name}", route(media)),
     ]
     guard = [Middleware(pages.Headers, web=web)] if web else []

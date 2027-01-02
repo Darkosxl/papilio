@@ -23,8 +23,8 @@ a, b = sqlite3.connect(f"file:{live}/papilio.db?mode=ro", uri=True), sqlite3.con
 a.backup(b)
 for t in ("token", "code", "event", "visit", "seen", "honesty", "night", "ask", "verdict"):
     b.execute(f"delete from {t}")
-for (t,) in b.execute("select name from sqlite_master where name in ('web_session', 'web_login_token')").fetchall():
-    b.execute(f"delete from {t}")       # nobody signed in on the web stays signed in on the copy
+for (t,) in b.execute("select name from sqlite_master where name in ('web_session', 'web_login_token', 'lesson', 'learn_message', 'learn_item', 'learn_use')").fetchall():
+    b.execute(f"delete from {t}")       # nobody signed in on the web stays signed in on the copy, and no lesson comes along
 last = b.execute("select max(date) from morning").fetchone()[0]
 today = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date().isoformat()
 for t, c in (("morning", "date"), ("shown", "date"), ("offer", "morning"), ("spare", "date")):
@@ -41,7 +41,7 @@ num = b.execute("select id from piece where kind='arxiv' order by id limit 1").f
 print(b.execute("select count(*) from shown").fetchone()[0], "pieces of", last, "shown as", today, "| PDF ready:", fulltext.pdf(num).name)
 P
   systemd-run --user --quiet --unit papilio-test --collect -p WorkingDirectory="$PWD" -p MemoryMax=1200M -p RuntimeMaxSec=2d \
-    -E PATH="$PATH" -E PAPILIO_HOME="$PAPILIO_HOME" -E PAPILIO_BASE="$PAPILIO_BASE" -E PAPILIO_PORT=8796 "$PWD/.venv/bin/python" -m papilio serve
+    -E PATH="$PATH" -E PAPILIO_HOME="$PAPILIO_HOME" -E PAPILIO_BASE="$PAPILIO_BASE" -E PAPILIO_PORT=8796 ${PAPILIO_VAULT:+-E PAPILIO_VAULT="$PAPILIO_VAULT"} "$PWD/.venv/bin/python" -m papilio serve
   echo "http://127.0.0.1:8796 (ends by itself after two days)" ;;
 pair) .venv/bin/python -m papilio pair ;;
 show) .venv/bin/python -m papilio history ${2:-} ;;

@@ -176,6 +176,7 @@ def routes():
         Route("/logout", _leave(False), methods=["POST"]), Route("/logout/all", _leave(True), methods=["POST"]),
         Route("/v1/session", whoami),
         Route("/", shell), Route("/piece/{id}", shell), Route("/garden", shell),
+        Route("/learn", shell), Route("/learn/{id}", shell),
         *(Route(f"/{kind}/{{name}}", _static(kind)) for kind in FILES), Route("/favicon.png", favicon),
     ]
 
