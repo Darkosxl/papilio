@@ -10,6 +10,7 @@ import 'package:papilio/data/asking.dart';
 import 'package:papilio/data/disk.dart';
 import 'package:papilio/data/events.dart';
 import 'package:papilio/data/history.dart';
+import 'package:papilio/data/learn.dart';
 import 'package:papilio/data/models.dart';
 import 'package:papilio/data/phone.dart';
 import 'package:papilio/data/swaps.dart';
@@ -343,6 +344,9 @@ class Library extends ChangeNotifier {
   /// His conversation about one article, for the panel in the reader.
   Conversation conversation(String piece) => _talks[piece] ??= Conversation(piece, disk, phone, () => _api, (api) => unawaited(_shut(api)));
 
+  /// His lessons, and the way into each.
+  late final Learning learning = Learning(disk, () => _api, (api) => unawaited(_shut(api)), now);
+
   // ---- the app comes and goes ----
 
   void toFront() {
@@ -350,6 +354,7 @@ class Library extends ChangeNotifier {
       for (final t in _talks.values) {
         t.backInFront();
       }
+      learning.backInFront();
     }
     _background = false;
     if (front) return;
@@ -752,6 +757,7 @@ class Library extends ChangeNotifier {
     for (final id in keep) {
       pictures.addAll(stored(id)?.images.map(_mediaFile) ?? const []);
     }
+    pictures.addAll(learning.pictures.map(_mediaFile)); // a lesson's drawings are no article's
     for (final n in disk.names('media')) {
       if (!pictures.contains('media/$n')) disk.delete('media/$n');
     }
@@ -768,6 +774,7 @@ class Library extends ChangeNotifier {
     for (final t in _talks.values) {
       t.dispose();
     }
+    learning.dispose();
     super.dispose();
   }
 }

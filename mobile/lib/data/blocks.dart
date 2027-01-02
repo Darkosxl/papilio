@@ -151,6 +151,10 @@ Block? _block(Object? b) {
   };
 }
 
+/// One picture as the server describes it, or null when it names no file.
+Picture? parsePicture(Object? i) =>
+    i is Map && i['src'] is String ? Picture(i['src'] as String, _size(i['w']), _size(i['h']), _maybe(i['alt'])) : null;
+
 Inline parseInline(Object? json) => [
       for (final r in _list(json))
         if (r is Map)

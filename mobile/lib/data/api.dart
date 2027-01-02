@@ -78,11 +78,16 @@ class ApiClient {
 
   /// His question. The answer comes line by line as it is written; the future is
   /// there once the server has taken the question.
-  Future<Stream<Json>> ask(Json question) async {
+  Future<Stream<Json>> ask(Json question) => lines('/v1/ask', body: question);
+
+  /// An answer that comes as one JSON object per line. With a [body] it is
+  /// sent, without one only asked for. The future is there once the server has
+  /// taken the call; what it refuses is thrown before.
+  Future<Stream<Json>> lines(String path, {Json? body}) async {
     const long = Duration(seconds: 90);
-    final r = http.Request('POST', _url('/v1/ask'))
-      ..headers.addAll({..._key, 'content-type': 'application/json', 'accept-encoding': 'identity'})
-      ..body = jsonEncode(question);
+    final r = http.Request(body == null ? 'GET' : 'POST', _url(path))
+      ..headers.addAll({..._key, if (body != null) 'content-type': 'application/json', 'accept-encoding': 'identity'});
+    if (body != null) r.body = jsonEncode(body);
     final a = await _http.send(r).timeout(long);
     if (a.statusCode != 200) {
       _read(await http.Response.fromStream(a).timeout(_wait));
