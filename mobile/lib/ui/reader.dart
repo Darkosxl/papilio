@@ -23,7 +23,7 @@ import 'package:papilio/wings/wing.dart';
 import 'package:papilio/words.dart';
 
 class ReaderScreen extends StatefulWidget {
-  const ReaderScreen({super.key, required this.library, required this.id, required this.visit, required this.from});
+  const ReaderScreen({super.key, required this.library, required this.id, required this.visit, required this.from, this.onLearn});
   final Library library;
   final String id;
 
@@ -32,6 +32,9 @@ class ReaderScreen extends StatefulWidget {
 
   /// The place he came from, which is where the arrow leads.
   final String from;
+
+  /// Opens a lesson about this article. Without it the words for that are not there.
+  final VoidCallback? onLearn;
 
   @override
   State<ReaderScreen> createState() => ReaderScreenState();
@@ -407,12 +410,18 @@ class ReaderScreenState extends State<ReaderScreen> {
   }
 
   List<Spaced> _original() {
-    if (_waiting || _piece.url.isEmpty) return const [];
+    if (_waiting) return const [];
     final host = Uri.tryParse(_piece.url)?.host.replaceFirst(RegExp(r'^www\.'), '') ?? 'its page';
-    return [Spaced(11, 0, _control(_piece.isPaper ? 'The paper at arXiv' : 'Read it at $host', () {
+    final f = _full, learn = widget.onLearn;
+    return [
+      if (_piece.url.isNotEmpty)
+        Spaced(11, 0, _control(_piece.isPaper ? 'The paper at arXiv' : 'Read it at $host', () {
               widget.visit.original();
               openOutside(_piece.url);
-            }))];
+            })),
+      // a lesson needs the text, so only where it is kept
+      if (learn != null && f != null && !f.gone && (f.text == 'full' || f.text == 'pdf')) Spaced(_piece.url.isEmpty ? 11 : 0, 0, _control(learnThis, learn)),
+    ];
   }
 
   /// A line of its own to tap. 44 high, of which 11 above and below the words

@@ -32,6 +32,16 @@ const notFromArticle = 'Not from the article', articleSilent = 'The article does
 const notSent = 'Not sent.', sendIt = 'Send';
 const stoppedEarly = 'The answer stopped early.', askAgain = 'Ask again';
 
+/// The third place, and a lesson.
+const learnTitle = 'Learn', learnLine = 'Any topic, from what you know already.', learnHint = 'How do tides work?', learnStart = 'Start';
+const lessonWord = 'Lesson', fromArticle = 'From an article', lessonFromArticle = 'A lesson from this article', learnThis = 'Learn this';
+const beingWritten = 'Being written', questionWaits = 'A question waits', brokeOff = 'Broke off', notSentYet = 'Not sent';
+const noConnection = 'No connection just now.', noConnectionTry = 'No connection just now. Try again.', tryAgain = 'Try again';
+const wentOnElsewhere = 'This lesson went on elsewhere; here it is.', brokeOffHere = 'It broke off here.', goOn = 'Go on';
+const writeToTeacher = 'Write to the teacher', thinking = 'Thinking', drawingTheMap = 'Drawing the map', lookedUp = 'Looked up';
+const quizWord = 'Quiz', questionWord = 'Question', pickAll = 'Pick all that fit.', aNote = 'A note, if you like', yourAnswer = 'Your answer';
+const answerIt = 'Answer', dontKnow = 'I don\u2019t know', rightWord = 'Right', notRight = 'Not right', nowYouKnow = 'Now you know';
+
 String flowerLine(int n) => '${number(n)} ${n == 1 ? 'flower' : 'flowers'}';
 
 /// When a morning is late, a promised time that has already passed is left out.

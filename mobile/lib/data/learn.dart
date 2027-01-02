@@ -130,7 +130,13 @@ class Reply {
 /// A question with choices. A quiz has a right answer; the other kind has not.
 class Card extends Item {
   Card._(super.n, Json j, {required this.quiz})
-      : question = j['question'] is List ? parseInline(j['question']) : [Run('${j['question'] ?? ''}')],
+      : question = switch (j['question']) {
+          final List blocks => parseBlocks(blocks),
+          final String words => [
+              Paragraph([Run(words)]),
+            ],
+          _ => const [],
+        },
         details = parseBlocks(j['details']),
         options = [
           for (final o in j['options'] is List ? j['options'] as List : const [])
@@ -139,10 +145,11 @@ class Card extends Item {
         multi = j['multi'] == true,
         answer = j['answer'] is Json ? Reply._(j['answer'] as Json) : null;
 
-  static Inline _inline(Object? v) => v is String ? [Run(v)] : parseInline(v);
+  static Inline _inline(Object? v) => v is String ? [if (v.trim().isNotEmpty) Run(v)] : parseInline(v);
 
   final bool quiz;
-  final Inline question;
+  /// What is asked, as the blocks of a text.
+  final List<Block> question;
   final List<Block> details;
   final List<Choice> options;
 
@@ -195,7 +202,8 @@ class Teaching extends ChangeNotifier {
   String? get said => _said;
   String? _said;
 
-  /// API.md's code for it, or `lost` when the connection went.
+  /// API.md's code for it; `lost` when the connection went, `moved` when the
+  /// lesson went on elsewhere and was read again.
   String? get code => _code;
   String? _code;
 
@@ -319,6 +327,7 @@ class Teaching extends ChangeNotifier {
       } else if (e.status == 409) {
         await _fetch(api); // it moved on elsewhere: show where it is now
         if (old()) return false;
+        _code = 'moved';
         if (Lesson(_json).turn == Turn.teacher) unawaited(_follow(call, first: false));
       } else {
         _said = e.message;
@@ -583,6 +592,7 @@ class Learning extends ChangeNotifier {
 
   /// The app was away: the list and what is open may have moved elsewhere.
   void backInFront() {
+    if (_known) unawaited(refresh());
     for (final t in _open.values) {
       t.backInFront();
     }
