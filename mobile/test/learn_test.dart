@@ -234,7 +234,7 @@ void main() {
     await settle();
     school.items(t.id).add({'n': 2, 'kind': 'reader', 'text': 'Written in the browser.'});
     expect(await t.write('Why two a day?'), isFalse);
-    expect(t.code, isNull);
+    expect(t.code, 'moved');
     expect(kinds(t), ['Said', 'Taught', 'Said']);
     expect((t.items.last as Said).text, 'Written in the browser.');
     expect(await t.write('Why two a day?'), isTrue);
